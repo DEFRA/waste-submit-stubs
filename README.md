@@ -58,6 +58,98 @@ The response shape, and where it was copied from, is in
 
 All data is synthetic.
 
+### Azure AD B2C
+
+Signs users in to a frontend without a B2C tenant, and returns the success and error responses B2C can, so the
+frontend's handling of each can be tested. B2C isn't a repo, so the prefix is `/azure-ad-b2c`; under it, every route
+keeps B2C's own path. A consumer sets only its B2C instance URL. For waste-submit-reg-packaging-fe:
+
+| Environment variable | Value |
+| --- | --- |
+| `AZURE_AD_B2C_INSTANCE` | `http://localhost:8085/azure-ad-b2c` |
+| `AZURE_AD_B2C_DOMAIN` | Any, e.g. `stub.onmicrosoft.com` |
+| `AZURE_AD_B2C_USER_FLOW` | Any, e.g. `B2C_1A_EPR_SignUpSignIn` |
+| `AZURE_AD_B2C_CLIENT_ID` | `3f6c2d1a-9b8e-4c7d-a6f5-e4d3c2b1a090` |
+| `AZURE_AD_B2C_CLIENT_SECRET` | `stub-client-secret` (synthetic) |
+
+The browser and the frontend's server both call the instance URL, so it must resolve from both: in Docker, run the
+frontend on the host (`npm run dev`) or give the stub a hostname both can reach.
+
+| Route | Status |
+| --- | --- |
+| `GET /{tenant}/{policy}/oauth2/v2.0/authorize` | Stubbed: a sign-in page, then a redirect with a code or an error |
+| `POST /{tenant}/{policy}/oauth2/v2.0/token` | Stubbed: `authorization_code` and `refresh_token` grants |
+| `GET /{tenant}/{policy}/oauth2/v2.0/logout` | Stubbed: redirects to `post_logout_redirect_uri` |
+| `GET /{tenant}/{policy}/v2.0/.well-known/openid-configuration` | Stubbed |
+| `GET /{tenant}/{policy}/discovery/v2.0/keys` | Stubbed: the key the ID tokens are signed with |
+| Anything else under `/azure-ad-b2c` | `501`, with the method and path logged |
+
+#### Picking a response
+
+The sign-in page has an **Email address** field, a **Password** field and a **Sign in** button, the labels
+waste-submit-journey-tests fills in on B2C's page, so the journey tests sign in through the stub unchanged. Any email
+address and password sign in. The user's `sub` is a name-based UUID of the address, so the same address is the same
+user on every replica.
+
+To get an error, tag the email address with the scenario: `tester+server-error@example.com`. The tag is left out of
+the user's address. A manual tester can pick the scenario from the page's list instead, which wins over the tag.
+**Cancel** and **Forgot your password?** return B2C's `access_denied` errors. `GET /admin/datasets/azure-ad-b2c/scenarios`
+lists every scenario with an address that triggers it.
+
+| Scenario | B2C returns |
+| --- | --- |
+| `success` (or no tag) | A code, then a signed ID token |
+| `user-cancelled` | Redirect `error=access_denied`, `AADB2C90091` |
+| `forgot-password` | Redirect `error=access_denied`, `AADB2C90118` |
+| `server-error` | Redirect `error=server_error`, `AADB2C90037` |
+| `service-unavailable` | Redirect `error=temporarily_unavailable`, `AADB2C90035` |
+| `identity-provider-error` | Redirect `error=server_error`, `AADB2C90289` |
+| `user-not-found` | Redirect `error=server_error`, `AADB2C99002` |
+| `state-mismatch` | Redirect with a code and a `state` the app didn't send |
+| `token-expired-grant` | Token `400 invalid_grant`, `AADB2C90080` |
+| `token-revoked-grant` | Token `400 invalid_grant`, `AADB2C90129` |
+| `token-server-error` | Token `500 server_error`, `AADB2C90085` |
+| `token-service-unavailable` | Token `503 temporarily_unavailable`, `AADB2C90035` |
+| `token-timeout` | Token waits `AzureAdB2c:TokenTimeoutMs` (30 s), then `504` |
+| `token-malformed-response` | Token `200` with an HTML page |
+| `id-token-missing` | Token `200` with no `id_token` |
+| `id-token-no-sub` | An ID token with no `sub` |
+| `id-token-expired` | An ID token that expired an hour ago |
+| `id-token-wrong-audience` | An ID token for another client ID |
+| `id-token-wrong-issuer` | An ID token from another tenant |
+| `id-token-bad-signature` | An ID token whose signature doesn't match the JWKS |
+
+The stub also checks what B2C checks, whatever the scenario:
+
+| Request | B2C returns |
+| --- | --- |
+| Unknown client ID | Error page `400`, `AADB2C90018` |
+| Redirect URI not registered for the client | Error page `400`, `AADB2C90006`, with no redirect |
+| `response_type` not `code`, or no `openid` scope | Redirect `unsupported_response_type` or `invalid_request` |
+| Email `not-registered@example.com` | Stays on the page: "We can't seem to find your account." |
+| Password `wrong-password` | Stays on the page: "Invalid username or password." |
+| Token: no `grant_type` | `400 invalid_request`, `AADB2C90083` |
+| Token: unknown client, no secret, wrong secret | `401 invalid_client`, `AADB2C90018`, `AADB2C90079`, `AADB2C90081` |
+| Token: a code older than `CodeLifetimeSeconds` (600) | `400 invalid_grant`, `AADB2C90080` |
+| Token: a code for another redirect URI, client or policy, or edited | `400 invalid_grant` (`AADB2C90088` for the policy) |
+
+The codes and messages are from Microsoft's B2C error codes page. Where Microsoft doesn't say which `error` value or
+HTTP status goes with a code, the stub's choice is inferred; see
+[samples/azure-ad-b2c](samples/azure-ad-b2c/authorization-code-flow.md).
+
+#### Settings
+
+| Setting | Effect |
+| --- | --- |
+| `AzureAdB2c__Clients__<client id>__RedirectUris__<n>` | Registers another redirect URI, e.g. a CDP environment's `/signin-oidc` |
+| `AzureAdB2c__AutoSignInEmail` | Signs this address in with no sign-in page, for perf runs. Its `+tag` picks the scenario |
+| `AzureAdB2c__TokenTimeoutMs` | How long `token-timeout` waits. Default 30000 |
+| `AzureAdB2c__CodeLifetimeSeconds` | How long a code can be redeemed for. Default 600 |
+| `AzureAdB2c__SigningKeyPem` | An RSA key to sign tokens with. Without it, each replica makes its own at startup, so set one where there's more than one replica and a consumer validates signatures |
+
+The stub keeps no state: a code and a refresh token carry what the token endpoint needs, signed so they can't be
+edited, so any replica can redeem them. It can't tell that a code has already been redeemed.
+
 ## Admin routes
 
 Read-only, with synthetic data and settings only.
@@ -66,6 +158,7 @@ Read-only, with synthetic data and settings only.
 | --- | --- |
 | `GET /admin/info` | The stub's version (`SERVICE_VERSION`), and each stub's years, dataset profiles, sizes and latency settings, for a perf run's evidence |
 | `GET /admin/datasets/epr-common-data-api/approved-submissions/{year}` | That year's profile, row count, response size in bytes, `submitterIds`, and each submitter's type, producer count and row count, so the perf suite can discover its test data |
+| `GET /admin/datasets/azure-ad-b2c/scenarios` | Every B2C scenario, its response and an email address that triggers it |
 | `GET /health` | The CDP health check |
 
 ## Run it

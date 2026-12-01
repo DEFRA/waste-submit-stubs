@@ -11,6 +11,8 @@ services:
       # Presets: None 0/0, Typical 7443/6754, Worst 35020/0.
       CommonDataApi__ApprovedSubmissions__LatencyMs: ${COMMON_DATA_API_LATENCY_MS:-0}
       CommonDataApi__ApprovedSubmissions__LatencyJitterMs: ${COMMON_DATA_API_LATENCY_JITTER_MS:-0}
+      # Azure AD B2C: sign this address in with no sign-in page. Its +tag picks the scenario. Empty shows the page.
+      AzureAdB2c__AutoSignInEmail: ${B2C_AUTO_SIGN_IN_EMAIL:-}
     healthcheck:
       test: ['CMD', 'curl', '-sf', 'http://localhost:8085/health']
       interval: 5s
