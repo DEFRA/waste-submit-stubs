@@ -1,7 +1,7 @@
 # waste-submit-stubs
 
-Stubs of the services Submit Data's CDP services call, so they can be performance tested in CDP `perf-test`, and run
-in the local stack, without reaching Azure. Owned by the Submit Data team. Read `README.md` first.
+Stubs of the services Submit Data's CDP services call, so they can be performance tested in CDP `perf-test`, run
+in the local stack without reaching Azure, and journey tested on GitHub without a deployed API. Owned by the Submit Data team. Read `README.md` first.
 
 ## Rules
 
@@ -25,9 +25,9 @@ Expect these next to this repo on disk:
 
 | Repo | Why |
 | --- | --- |
-| `waste-submit-reg-packaging-api` | Calls the epr-common-data-api stub. Its `CommonDataApiApprovedSubmissionsProvider` and `ApprovedSubmissionWithObligationsRow` are what the stub's response must satisfy |
-| `waste-submit-reg-packaging-fe` | Signs users in through the Azure AD B2C stub. Its `src/server/plugins/azure-ad-b2c-auth.js` and `src/server/routes/auth/index.js` are what the stub's responses must satisfy |
-| `waste-submit-journey-tests` | Signs in through B2C's page, or the stub's, with `test/support/sign-in.js`; the stub's sign-in page keeps the labels it fills in |
+| `waste-submit-reg-packaging-api` | Calls the epr-common-data-api stub. Its `CommonDataApiApprovedSubmissionsProvider` and `ApprovedSubmissionWithObligationsRow` are what the stub's response must satisfy. It is also stubbed itself, for the frontend's journey tests: copy routes and response shapes from it |
+| `waste-submit-reg-packaging-fe` | Signs users in through the Azure AD B2C stub. Its `src/server/plugins/azure-ad-b2c-auth.js` and `src/server/routes/auth/index.js` are what the stub's responses must satisfy. In the journey tests it calls the waste-submit-reg-packaging-api stub; its `src/server/services/backend-api.service.js` is what those responses must satisfy |
+| `waste-submit-journey-tests` | Signs in through B2C's page, or the stub's, with `test/support/sign-in.js`; the stub's sign-in page keeps the labels it fills in. Its `compose.yml` points the frontend at the waste-submit-reg-packaging-api stub |
 | `epr-common-data-api` | The real service. Copy routes and response shapes from it |
 | `epr-data-sqldb` | The stored procedures behind epr-common-data-api's routes, which decide column values, nulls and order |
 | `waste-submit-performance-tests` | The k6 suite that runs against the stub in perf-test and reads `/admin/datasets` and `/admin/info` |
