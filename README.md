@@ -1,7 +1,7 @@
 # waste-submit-stubs
 
-Stubs of the services Submit Data's CDP services call, for performance testing in CDP `perf-test` and for the local
-stack. Owned by the Submit Data team.
+Stubs of the services Submit Data's CDP services call, for performance testing in CDP `perf-test`, for the local
+stack, and for the frontend's journey tests on GitHub. Owned by the Submit Data team.
 
 Each stubbed service has its own route group, prefixed with the real service's repo name, and keeps the real path
 under it. A consuming service only changes its base URL.
@@ -150,13 +150,33 @@ HTTP status goes with a code, the stub's choice is inferred; see
 The stub keeps no state: a code and a refresh token carry what the token endpoint needs, signed so they can't be
 edited, so any replica can redeem them. It can't tell that a code has already been redeemed.
 
+### waste-submit-reg-packaging-api
+
+Base URL for a consumer: `http://<stub host>:8085/waste-submit-reg-packaging-api`.
+
+For waste-submit-journey-tests, which run waste-submit-reg-packaging-fe in Docker Compose on GitHub, where there is no
+API. To use it, set the frontend's `WASTE_SUBMIT_REG_PACKAGING_API_BASE_URL` to the base URL above, and its
+`WASTE_SUBMIT_REG_PACKAGING_API_CLIENT_ID` and `WASTE_SUBMIT_REG_PACKAGING_API_CLIENT_SECRET` to any values: the stub
+doesn't check the API key.
+
+| Route | Status |
+| --- | --- |
+| `GET /describe` | Stubbed: names the service, so the frontend's home page shows the backend as Healthy |
+| `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
+| Anything else under `/waste-submit-reg-packaging-api` | `501`, with the method and path logged |
+
+The tiles route ignores the query string and the date. The real route works out which periods are visible and open
+from the date, and which data periods a submitter gets; the stub returns the same two tiles every time, so a test run
+gives the same answer on any day. Checks of the real rules belong in the API's own tests and in the journey tests' `api`
+profile, which runs against a deployed API.
+
 ## Admin routes
 
 Read-only, with synthetic data and settings only.
 
 | Route | Returns |
 | --- | --- |
-| `GET /admin/info` | The stub's version (`SERVICE_VERSION`), and each stub's years, dataset profiles, sizes and latency settings, for a perf run's evidence |
+| `GET /admin/info` | The stub's version (`SERVICE_VERSION`), and each stub's routes, years, dataset profiles, sizes and latency settings, for a perf run's evidence |
 | `GET /admin/datasets/epr-common-data-api/approved-submissions/{year}` | That year's profile, row count, response size in bytes, `submitterIds`, and each submitter's type, producer count and row count, so the perf suite can discover its test data |
 | `GET /admin/datasets/azure-ad-b2c/scenarios` | Every B2C scenario, its response and an email address that triggers it |
 | `GET /health` | The CDP health check |
