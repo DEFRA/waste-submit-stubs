@@ -162,12 +162,12 @@ doesn't check the API key.
 | Route | Status |
 | --- | --- |
 | `GET /describe` | Stubbed: names the service, so the frontend's home page shows the backend as Healthy |
-| `GET /submission-periods/packaging-tiles` | Stubbed: one tile, January to June 2026 with data period `2026-H1`, always open |
+| `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
 | Anything else under `/waste-submit-reg-packaging-api` | `501`, with the method and path logged |
 
 The tiles route ignores the query string and the date. The real route works out which periods are visible and open
-from the date, and which data periods a submitter gets; the stub returns the same tile every time, so a test run gives
-the same answer on any day. Checks of the real rules belong in the API's own tests and in the journey tests' `api`
+from the date, and which data periods a submitter gets; the stub returns the same two tiles every time, so a test run
+gives the same answer on any day. Checks of the real rules belong in the API's own tests and in the journey tests' `api`
 profile, which runs against a deployed API.
 
 ## Admin routes

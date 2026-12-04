@@ -41,7 +41,8 @@ public static class RegPackagingApiEndpoints
         public object Describe() => new
         {
             routes = new[] { DescribeRoute.Route, PackagingSubmissionPeriodTiles.Route },
-            openDataPeriods = new[] { PackagingSubmissionPeriodTiles.OpenDataPeriodCode }
+            openDataPeriods = new[] { PackagingSubmissionPeriodTiles.OpenDataPeriodCode },
+            closedDataPeriods = new[] { PackagingSubmissionPeriodTiles.ClosedDataPeriodCode }
         };
     }
 }
