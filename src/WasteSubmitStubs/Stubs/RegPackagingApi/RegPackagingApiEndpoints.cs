@@ -1,6 +1,8 @@
 using WasteSubmitStubs.Admin;
 using WasteSubmitStubs.Fallback;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using WasteSubmitStubs.Stubs.RegPackagingApi.Describe;
+using WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 using WasteSubmitStubs.Stubs.RegPackagingApi.SubmissionPeriods;
 
 namespace WasteSubmitStubs.Stubs.RegPackagingApi;
@@ -21,6 +23,7 @@ public static class RegPackagingApiEndpoints
     public static IServiceCollection AddRegPackagingApiStub(this IServiceCollection services)
     {
         services.AddSingleton<IStubInfo, RegPackagingApiInfo>();
+        services.TryAddSingleton(TimeProvider.System);
         return services;
     }
 
@@ -29,6 +32,7 @@ public static class RegPackagingApiEndpoints
         var group = app.MapGroup(Prefix);
         group.MapDescribe();
         group.MapPackagingSubmissionPeriodTiles();
+        group.MapPackagingFileUpload();
         group.MapNotStubbed(Service);
 
         return app;
@@ -40,7 +44,14 @@ public static class RegPackagingApiEndpoints
 
         public object Describe() => new
         {
-            routes = new[] { DescribeRoute.Route, PackagingSubmissionPeriodTiles.Route },
+            routes = new[]
+            {
+                DescribeRoute.Route,
+                PackagingSubmissionPeriodTiles.Route,
+                PackagingFileUpload.StartRoute,
+                PackagingFileUpload.SubmissionRoute
+            },
+            fileCheckSeconds = PackagingFileUpload.CheckSeconds,
             openDataPeriods = new[] { PackagingSubmissionPeriodTiles.OpenDataPeriodCode },
             closedDataPeriods = new[] { PackagingSubmissionPeriodTiles.ClosedDataPeriodCode }
         };

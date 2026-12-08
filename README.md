@@ -163,12 +163,39 @@ doesn't check the API key.
 | --- | --- |
 | `GET /describe` | Stubbed: names the service, so the frontend's home page shows the backend as Healthy |
 | `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
+| `POST /packaging/submissions/file-uploads` | Stubbed: starts a packaging file upload, with a new submission every time |
+| `GET /packaging/submissions/{packagingSubmissionId}` | Stubbed: the next step is `AwaitFileCheck` for 3 seconds after the upload started, then `SubmitToRegulator` with a valid file |
 | Anything else under `/waste-submit-reg-packaging-api` | `501`, with the method and path logged |
 
 The tiles route ignores the query string and the date. The real route works out which periods are visible and open
 from the date, and which data periods a submitter gets; the stub returns the same two tiles every time, so a test run
 gives the same answer on any day. Checks of the real rules belong in the API's own tests and in the journey tests' `api`
 profile, which runs against a deployed API.
+
+The two packaging submission routes are what the frontend's packaging file upload calls. The stub keeps no state, so
+the time an upload started is carried in the submission's ID (a version 7 UUID): the submission is "being checked"
+for 3 seconds after it, which is long enough for the frontend's waiting page to be seen and tested. Every file passes;
+a rejected or invalid file is not stubbed.
+
+### cdp-uploader
+
+Base URL for a consumer: `http://<stub host>:8085/cdp-uploader`.
+
+For waste-submit-journey-tests, whose Docker Compose stack has no CDP uploader. To use it, set the frontend's
+`CDP_UPLOADER_URL` to the base URL above and `CDP_UPLOADER_S3_BUCKET` to any value, and route `/upload-and-scan/*` on
+the frontend's own host to `/cdp-uploader/upload-and-scan/*` on the stub, as the CDP platform routes it to the real
+uploader.
+
+| Route | Status |
+| --- | --- |
+| `POST /initiate` | Stubbed: gives the upload URL and status URL. `400` unless `redirect` is a path on the same host |
+| `POST /upload-and-scan/{uploadId}` | Stubbed: takes the form, throws the file away and sends the browser to the `redirect` given at initiate |
+| `GET /status/{uploadId}` | Stubbed: always a file received and still being scanned |
+| Anything else under `/cdp-uploader` | `501`, with the method and path logged |
+
+Nothing is stored, scanned or put in S3, and no callback is made: the waste-submit-reg-packaging-api stub plays the
+part of the file having been checked. The stub keeps no state, so an upload ID is the `redirect`, encoded, and can be
+used any number of times.
 
 ## Admin routes
 

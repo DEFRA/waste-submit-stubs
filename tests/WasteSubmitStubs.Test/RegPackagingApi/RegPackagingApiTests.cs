@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -53,6 +54,69 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
         Assert.Equal("Large", dataPeriod.GetProperty("producerSize").GetString());
     }
 
+    private async Task<JsonElement> StartUpload()
+    {
+        using var response = await _client.PostAsJsonAsync(Prefix + "/packaging/submissions/file-uploads",
+            new { organisationId = Guid.NewGuid(), submissionPeriod = "January to June 2026" }, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Token);
+    }
+
+    [Fact]
+    public async Task StartFileUpload_GivesTheSubmissionTheFileAndTheCallbackPath()
+    {
+        var body = await StartUpload();
+
+        Assert.Equal(7, body.GetProperty("packagingSubmissionId").GetGuid().Version);
+        var fileId = body.GetProperty("fileId").GetGuid();
+        Assert.Equal($"/packaging/file-uploads/{fileId}/scan-result/stub-callback-token", body.GetProperty("callbackPath").GetString());
+    }
+
+    [Fact]
+    public async Task Submission_JustAfterTheUploadStarted_IsWaitingForTheFileCheck()
+    {
+        var started = await StartUpload();
+        var id = started.GetProperty("packagingSubmissionId").GetGuid();
+
+        var body = await GetJson($"{Prefix}/packaging/submissions/{id}");
+
+        Assert.Equal(id, body.GetProperty("id").GetGuid());
+        Assert.Equal("InProgress", body.GetProperty("status").GetString());
+        Assert.Equal("AwaitFileCheck", body.GetProperty("nextStep").GetString());
+        var file = body.GetProperty("cycle").GetProperty("latestFile");
+        Assert.Equal(started.GetProperty("fileId").GetGuid(), file.GetProperty("id").GetGuid());
+        Assert.Equal("Uploading", file.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, file.GetProperty("rejectionCode").ValueKind);
+    }
+
+    [Fact]
+    public async Task Submission_OnceTheCheckIsOver_HasAValidFileToSubmit()
+    {
+        // An upload that started a minute ago: the time is in the ID, so no state is needed to know it.
+        var id = Guid.CreateVersion7(DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        var body = await GetJson($"{Prefix}/packaging/submissions/{id}");
+
+        Assert.Equal("SubmitToRegulator", body.GetProperty("nextStep").GetString());
+        var cycle = body.GetProperty("cycle");
+        Assert.Equal(1, cycle.GetProperty("cycleNumber").GetInt32());
+        Assert.False(cycle.GetProperty("isResubmission").GetBoolean());
+        var file = cycle.GetProperty("latestFile");
+        Assert.Equal("Valid", file.GetProperty("status").GetString());
+        Assert.Equal("packaging-data.csv", file.GetProperty("fileName").GetString());
+        Assert.Equal(0, file.GetProperty("errorCount").GetInt32());
+        Assert.Equal(0, file.GetProperty("warningCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Submission_WithAnIdTheStubDidNotMake_HasAValidFileToSubmit()
+    {
+        var body = await GetJson($"{Prefix}/packaging/submissions/{Guid.NewGuid()}");
+
+        Assert.Equal("SubmitToRegulator", body.GetProperty("nextStep").GetString());
+    }
+
     [Fact]
     public async Task UnstubbedRoute_Returns501()
     {
@@ -68,7 +132,14 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
 
         var routes = info.GetProperty("stubs").GetProperty("waste-submit-reg-packaging-api").GetProperty("routes")
             .EnumerateArray().Select(route => route.GetString());
-        Assert.Equal(["/describe", "/submission-periods/packaging-tiles"], routes);
+        Assert.Equal(
+            [
+                "/describe",
+                "/submission-periods/packaging-tiles",
+                "/packaging/submissions/file-uploads",
+                "/packaging/submissions/{packagingSubmissionId:guid}"
+            ],
+            routes);
     }
 
     [Fact]

@@ -29,6 +29,7 @@ Expect these next to this repo on disk:
 | `waste-submit-reg-packaging-fe` | Signs users in through the Azure AD B2C stub. Its `src/server/plugins/azure-ad-b2c-auth.js` and `src/server/routes/auth/index.js` are what the stub's responses must satisfy. In the journey tests it calls the waste-submit-reg-packaging-api stub; its `src/server/services/backend-api.service.js` is what those responses must satisfy |
 | `waste-submit-journey-tests` | Signs in through B2C's page, or the stub's, with `test/support/sign-in.js`; the stub's sign-in page keeps the labels it fills in. Its `compose.yml` points the frontend at the waste-submit-reg-packaging-api stub |
 | `epr-common-data-api` | The real service. Copy routes and response shapes from it |
+| `cdp-uploader` (DEFRA/cdp-uploader, not usually on disk) | The CDP platform's file uploader, stubbed for the frontend's packaging file upload in the journey tests. Copy routes and response shapes from it |
 | `epr-data-sqldb` | The stored procedures behind epr-common-data-api's routes, which decide column values, nulls and order |
 | `waste-submit-performance-tests` | The k6 suite that runs against the stub in perf-test and reads `/admin/datasets` and `/admin/info` |
 | `cdp-app-config` | The stub's per-environment settings, and each consumer's base URL |
