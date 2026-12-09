@@ -1,0 +1,58 @@
+version: 2
+
+updates:
+  # The projects are listed by folder: WasteSubmitStubs.slnx is the newer solution format.
+  - package-ecosystem: nuget
+    directories:
+      - /src/WasteSubmitStubs
+      - /tests/WasteSubmitStubs.Test
+    open-pull-requests-limit: 10
+
+    # Only versions at least 7 days old. Security updates don't wait.
+    cooldown:
+      default-days: 7
+
+    # Group related packages into shared PRs. A package goes in the first group it matches,
+    # so test comes before microsoft.
+    groups:
+      test:
+        patterns:
+          - 'Microsoft.AspNetCore.Mvc.Testing'
+          - 'Microsoft.Testing.*'
+          - 'xunit*'
+
+      logging:
+        patterns:
+          - 'Elastic.*'
+          - 'Serilog*'
+
+      microsoft:
+        patterns:
+          - 'Microsoft.*'
+
+    # Schedule run every Monday, local time
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
+
+    allow:
+      - dependency-type: direct
+
+  # Update GitHub Actions, in one PR
+  - package-ecosystem: github-actions
+    directory: /
+
+    cooldown:
+      default-days: 7
+
+    groups:
+      actions:
+        patterns:
+          - '*'
+
+    # Schedule run every Monday, local time
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
