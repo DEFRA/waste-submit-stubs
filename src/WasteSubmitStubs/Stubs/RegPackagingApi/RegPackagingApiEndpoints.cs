@@ -49,7 +49,8 @@ public static class RegPackagingApiEndpoints
                 DescribeRoute.Route,
                 PackagingSubmissionPeriodTiles.Route,
                 PackagingFileUpload.StartRoute,
-                PackagingFileUpload.SubmissionRoute
+                PackagingFileUpload.SubmissionRoute,
+                PackagingFileUpload.FileSentRoute
             },
             fileCheckSeconds = PackagingFileUpload.CheckSeconds,
             openDataPeriods = new[] { PackagingSubmissionPeriodTiles.OpenDataPeriodCode },

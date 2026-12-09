@@ -56,7 +56,8 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
       "errorCount": 0,
       "warningCount": 0,
       "startedAt": "2026-12-07T11:28:56.705+00:00",
-      "rejectionCode": null
+      "rejectionCode": null,
+      "uploadReference": null
     },
     "paymentReference": null,
     "submittedFileId": null,
@@ -70,3 +71,8 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
 
 While the file is being checked, `nextStep` is `AwaitFileCheck`, `latestFile.status` is `Uploading`, and `fileName`,
 `errorCount` and `warningCount` are null. Enums are their names.
+
+`latestFile.uploadReference` is always null in the stub. The real API returns the reference the frontend gave the CDP
+uploader for the upload whose result was kept (`SubmissionFileView` in `PackagingSubmissionView.cs`, on branch
+`SUB-432-packaging-upload-resilience`), and the frontend fails a file whose reference is set and isn't its own. With
+null, every file passes.
