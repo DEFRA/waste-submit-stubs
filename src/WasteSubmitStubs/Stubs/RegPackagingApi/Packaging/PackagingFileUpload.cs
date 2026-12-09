@@ -3,9 +3,10 @@ using WasteSubmitStubs.Datasets;
 namespace WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 
 /// <summary>
-/// Stubs the two routes the frontend's packaging file upload calls: <c>POST packaging/submissions/file-uploads</c>,
-/// which starts an upload, and <c>GET packaging/submissions/{packagingSubmissionId}</c>, which says what the producer
-/// does next.
+/// Stubs the routes the frontend's packaging file upload calls: <c>POST packaging/submissions/file-uploads</c>,
+/// which starts an upload; <c>GET packaging/submissions/{packagingSubmissionId}</c>, which says what the producer
+/// does next; and <c>POST packaging/submissions/{packagingSubmissionId}/file-sent</c>, which the "checking" page calls
+/// to say the uploader has the file, and which answers as the read does.
 /// </summary>
 /// <remarks>
 /// A real upload is checked for a few seconds, during which the frontend shows a waiting page. The stub keeps no
@@ -15,7 +16,9 @@ namespace WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 /// here that isn't a <see cref="DeterministicGuid"/>, for that reason.
 /// <para>
 /// So every upload starts a new submission and every file passes. The real API finds the submitter's existing
-/// submission, hears the result from the CDP uploader's callback, and can reject or fail a file.
+/// submission, hears the result from the CDP uploader's callback, and can reject or fail a file. It also refuses to
+/// start an upload while one is in progress, and fails one whose result doesn't come in time, counted from "file
+/// sent": the stub does neither, and "file sent" changes nothing here.
 /// </para>
 /// <para>Copied from, not re-implemented:</para>
 /// <list type="bullet">
@@ -35,6 +38,7 @@ public static class PackagingFileUpload
 {
     public const string StartRoute = "/packaging/submissions/file-uploads";
     public const string SubmissionRoute = "/packaging/submissions/{packagingSubmissionId:guid}";
+    public const string FileSentRoute = "/packaging/submissions/{packagingSubmissionId:guid}/file-sent";
 
     /// <summary>How long a file is "being checked" for. The local CDP uploader's mock scanner takes the same.</summary>
     public const int CheckSeconds = 3;
@@ -60,15 +64,20 @@ public static class PackagingFileUpload
             });
         });
 
-        group.MapGet(SubmissionRoute, (Guid packagingSubmissionId, TimeProvider time) =>
-        {
-            var startedAt = StartedAt(packagingSubmissionId);
-            var beingChecked = startedAt is not null && time.GetUtcNow() < startedAt.Value.AddSeconds(CheckSeconds);
+        group.MapGet(SubmissionRoute, SubmissionNow);
 
-            return Results.Ok(Submission(packagingSubmissionId, startedAt ?? time.GetUtcNow(), beingChecked));
-        });
+        // The real API records that the file was sent and returns the submission. The stub only returns it.
+        group.MapPost(FileSentRoute, SubmissionNow);
 
         return group;
+    }
+
+    private static IResult SubmissionNow(Guid packagingSubmissionId, TimeProvider time)
+    {
+        var startedAt = StartedAt(packagingSubmissionId);
+        var beingChecked = startedAt is not null && time.GetUtcNow() < startedAt.Value.AddSeconds(CheckSeconds);
+
+        return Results.Ok(Submission(packagingSubmissionId, startedAt ?? time.GetUtcNow(), beingChecked));
     }
 
     private static Guid FileId(Guid submissionId) => DeterministicGuid.Create($"packaging-file:{submissionId}");

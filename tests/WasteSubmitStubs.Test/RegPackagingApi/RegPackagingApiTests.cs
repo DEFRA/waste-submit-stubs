@@ -118,6 +118,20 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
     }
 
     [Fact]
+    public async Task FileSent_AnswersAsTheSubmissionReadDoes()
+    {
+        var started = await StartUpload();
+        var id = started.GetProperty("packagingSubmissionId").GetGuid();
+
+        using var response = await _client.PostAsync($"{Prefix}/packaging/submissions/{id}/file-sent", null, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.Equal(id, body.GetProperty("id").GetGuid());
+        Assert.Equal("AwaitFileCheck", body.GetProperty("nextStep").GetString());
+    }
+
+    [Fact]
     public async Task UnstubbedRoute_Returns501()
     {
         using var response = await _client.GetAsync(Prefix + "/submission-periods/packaging", Token);
@@ -137,7 +151,8 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
                 "/describe",
                 "/submission-periods/packaging-tiles",
                 "/packaging/submissions/file-uploads",
-                "/packaging/submissions/{packagingSubmissionId:guid}"
+                "/packaging/submissions/{packagingSubmissionId:guid}",
+                "/packaging/submissions/{packagingSubmissionId:guid}/file-sent"
             ],
             routes);
     }
