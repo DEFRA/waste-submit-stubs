@@ -18,20 +18,22 @@ namespace WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 /// So every upload starts a new submission and every file passes. The real API finds the submitter's existing
 /// submission, hears the result from the CDP uploader's callback, and can reject or fail a file. It also refuses to
 /// start an upload while one is in progress, and fails one whose result doesn't come in time, counted from "file
-/// sent": the stub does neither, and "file sent" changes nothing here.
+/// sent": the stub does neither, and "file sent" changes nothing here. Its body, which names the file, isn't read.
 /// </para>
 /// <para>Copied from, not re-implemented:</para>
 /// <list type="bullet">
 /// <item>Routes: waste-submit-reg-packaging-api,
 /// <c>WasteSubmitRegPackaging.Packaging/Endpoints/PackagingSubmissionEndpoints.cs</c> (<c>StartPackagingFileUpload</c>,
-/// <c>GetPackagingSubmission</c>), branch <c>SUB-432-upload-packaging-file</c>.</item>
+/// <c>GetPackagingSubmission</c>), branch <c>SUB-432-upload-packaging-file</c>; and <c>RecordPackagingFileSent</c>,
+/// branch <c>SUB-432-packaging-upload-resilience</c>.</item>
 /// <item>Response shapes: <c>WasteSubmitRegPackaging.Packaging/Endpoints/PackagingRequests.cs</c>
-/// (<c>StartPackagingFileUploadResponse</c>) and <c>WasteSubmitRegPackaging.Packaging/Application/PackagingSubmissionView.cs</c>,
-/// on the same branch.</item>
+/// (<c>StartPackagingFileUploadResponse</c>, and <c>RecordPackagingFileSentRequest</c> for the body "file sent" takes)
+/// and <c>WasteSubmitRegPackaging.Packaging/Application/PackagingSubmissionView.cs</c>, on the same branches.</item>
 /// <item>What the consumer reads: waste-submit-reg-packaging-fe, <c>src/server/services/backend-api.service.js</c> and
-/// <c>src/server/routes/report-packaging-data/controller.js</c>, branch <c>SUB-432-upload-packaging-file</c>.</item>
-/// <item>Samples: <c>samples/waste-submit-reg-packaging-api/start-packaging-file-upload.md</c> and
-/// <c>packaging-submission.md</c>.</item>
+/// <c>src/server/routes/report-packaging-data/controller.js</c>, branch <c>SUB-432-upload-packaging-file</c>; and
+/// <c>recordPackagingFileSent</c> in the same two files, branch <c>SUB-432-packaging-upload-resilience</c>.</item>
+/// <item>Samples: <c>samples/waste-submit-reg-packaging-api/start-packaging-file-upload.md</c>,
+/// <c>packaging-submission.md</c> and <c>packaging-file-sent.md</c>.</item>
 /// </list>
 /// </remarks>
 public static class PackagingFileUpload
