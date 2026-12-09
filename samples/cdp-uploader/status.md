@@ -17,14 +17,14 @@ service.
 
 | Status | When | The stub |
 | --- | --- | --- |
-| `200` | The upload exists | Always the response below |
+| `200` | The upload exists | One of the two responses below |
 | `404` | No upload with that ID | `404` for an ID the stub didn't make |
 
 ## What the stub returns
 
-The frontend asks this while it waits, to find a form that was sent with no file: the real uploader then says
-`"uploadStatus": "ready"` with no `file` in `form`. The stub always says a file was received and is still being
-scanned, so the frontend keeps waiting until the waste-submit-reg-packaging-api stub says the file has been checked.
+The frontend asks this while it waits, to find a form that was sent with no file. For a form that had a file, the stub
+says it was received and is still being scanned, so the frontend keeps waiting until the waste-submit-reg-packaging-api
+stub says the file has been checked:
 
 ```json
 {
@@ -38,6 +38,20 @@ scanned, so the frontend keeps waiting until the waste-submit-reg-packaging-api 
       "fileStatus": "pending"
     }
   }
+}
+```
+
+For a form sent with no file, the stub says what the real uploader does: the upload is `ready`, with no `file` in
+`form`. The real uploader goes straight to `ready` when no file was sent (`src/server/upload-and-scan/controller.js`).
+The stub remembers which upload IDs came with no file, in memory, for a minute: the one state it keeps (see the
+README).
+
+```json
+{
+  "uploadStatus": "ready",
+  "metadata": {},
+  "form": {},
+  "numberOfRejectedFiles": 0
 }
 ```
 
