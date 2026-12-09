@@ -88,6 +88,7 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
         Assert.Equal(started.GetProperty("fileId").GetGuid(), file.GetProperty("id").GetGuid());
         Assert.Equal("Uploading", file.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, file.GetProperty("rejectionCode").ValueKind);
+        Assert.Equal(JsonValueKind.Null, file.GetProperty("uploadReference").ValueKind);
     }
 
     [Fact]

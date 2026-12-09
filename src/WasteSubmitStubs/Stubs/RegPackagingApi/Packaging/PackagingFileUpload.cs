@@ -122,7 +122,9 @@ public static class PackagingFileUpload
                 errorCount = beingChecked ? (int?)null : 0,
                 warningCount = beingChecked ? (int?)null : 0,
                 startedAt,
-                rejectionCode = (string?)null
+                rejectionCode = (string?)null,
+                // Always null: the frontend only fails a file whose reference is set and isn't its own.
+                uploadReference = (string?)null
             },
             paymentReference = (string?)null,
             submittedFileId = (Guid?)null,
