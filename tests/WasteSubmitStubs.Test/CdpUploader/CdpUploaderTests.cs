@@ -105,6 +105,69 @@ public class CdpUploaderTests(WebApplicationFactory<Program> factory) : IClassFi
     }
 
     [Fact]
+    public async Task Status_AfterAFormWithNoFileChosen_SaysTheUploadIsReadyWithNoFile()
+    {
+        // As a browser sends the file input when no file was chosen: an empty part with an empty file name.
+        var uploadUrl = (await Initiate(Redirect + "?upload=no-file-chosen")).GetProperty("uploadUrl").GetString();
+        using var form = new MultipartFormDataContent { { new ByteArrayContent([]), "file", "\"\"" } };
+
+        using var upload = await _client.PostAsync(Prefix + uploadUrl, form, Token);
+        var body = await Status(uploadUrl!);
+
+        Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
+        Assert.Equal("ready", body.GetProperty("uploadStatus").GetString());
+        Assert.False(body.GetProperty("form").TryGetProperty("file", out _));
+    }
+
+    [Fact]
+    public async Task Status_AfterAFormWithNoFileInputAtAll_SaysTheUploadIsReadyWithNoFile()
+    {
+        var uploadUrl = (await Initiate(Redirect + "?upload=no-file-input")).GetProperty("uploadUrl").GetString();
+        using var form = new MultipartFormDataContent { { new StringContent("a value"), "another-field" } };
+
+        using var upload = await _client.PostAsync(Prefix + uploadUrl, form, Token);
+        var body = await Status(uploadUrl!);
+
+        Assert.Equal("ready", body.GetProperty("uploadStatus").GetString());
+        Assert.False(body.GetProperty("form").TryGetProperty("file", out _));
+    }
+
+    [Fact]
+    public async Task Status_AfterAFormWithAFile_SaysTheFileIsStillBeingScanned()
+    {
+        var uploadUrl = (await Initiate(Redirect + "?upload=with-a-file")).GetProperty("uploadUrl").GetString();
+        using var form = new MultipartFormDataContent
+        {
+            { new ByteArrayContent("organisation_id\n100001\n"u8.ToArray()), "file", "packaging-data.csv" }
+        };
+
+        using var upload = await _client.PostAsync(Prefix + uploadUrl, form, Token);
+        var body = await Status(uploadUrl!);
+
+        Assert.Equal("pending", body.GetProperty("uploadStatus").GetString());
+        Assert.Equal("pending", body.GetProperty("form").GetProperty("file").GetProperty("fileStatus").GetString());
+    }
+
+    [Fact]
+    public async Task Status_ForAnotherUpload_IsNotChangedByAFormWithNoFile()
+    {
+        var noFileUrl = (await Initiate(Redirect + "?upload=first")).GetProperty("uploadUrl").GetString();
+        var otherUrl = (await Initiate(Redirect + "?upload=second")).GetProperty("uploadUrl").GetString();
+        using var form = new MultipartFormDataContent { { new ByteArrayContent([]), "file", "\"\"" } };
+
+        using var upload = await _client.PostAsync(Prefix + noFileUrl, form, Token);
+        var other = await Status(otherUrl!);
+
+        Assert.Equal("pending", other.GetProperty("uploadStatus").GetString());
+    }
+
+    private async Task<JsonElement> Status(string uploadUrl)
+    {
+        var uploadId = uploadUrl["/upload-and-scan/".Length..];
+        return JsonSerializer.Deserialize<JsonElement>(await _client.GetStringAsync($"{Prefix}/status/{uploadId}", Token));
+    }
+
+    [Fact]
     public async Task Status_ForAnUploadIdItDidNotMake_Is404()
     {
         using var response = await _client.GetAsync(Prefix + "/status/not-an-upload-id!", Token);

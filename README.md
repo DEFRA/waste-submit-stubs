@@ -198,12 +198,16 @@ uploader.
 | --- | --- |
 | `POST /initiate` | Stubbed: gives the upload URL and status URL. `400` unless `redirect` is a path on the same host |
 | `POST /upload-and-scan/{uploadId}` | Stubbed: takes the form, throws the file away and sends the browser to the `redirect` given at initiate |
-| `GET /status/{uploadId}` | Stubbed: always a file received and still being scanned |
+| `GET /status/{uploadId}` | Stubbed: a file received and still being scanned; or, for a form sent with no file, ready with no file |
 | Anything else under `/cdp-uploader` | `501`, with the method and path logged |
 
 Nothing is stored, scanned or put in S3, and no callback is made: the waste-submit-reg-packaging-api stub plays the
-part of the file having been checked. The stub keeps no state, so an upload ID is the `redirect`, encoded, and can be
-used any number of times.
+part of the file having been checked. An upload ID is the `redirect`, encoded, and can be used any number of times.
+
+The stub keeps one piece of state, an exception to the rule: the IDs of uploads whose form came with no file, in memory
+for a minute, so `status` can say no file was sent, as the real uploader does. That works with one replica, as the
+journey tests' Docker Compose stack runs it. With several, a replica that didn't take the form says a file was
+received.
 
 ## Admin routes
 

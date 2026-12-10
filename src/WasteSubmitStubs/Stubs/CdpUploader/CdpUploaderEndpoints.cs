@@ -1,6 +1,9 @@
 using System.Buffers.Text;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Net.Http.Headers;
 using WasteSubmitStubs.Admin;
 using WasteSubmitStubs.Fallback;
 
@@ -16,8 +19,15 @@ namespace WasteSubmitStubs.Stubs.CdpUploader;
 /// does none of that: it takes the form, throws the file away and sends the browser on, which is all the frontend sees.
 /// The waste-submit-reg-packaging-api stub plays the part of the file having been checked.
 /// <para>
-/// The stub keeps no state. The real uploader remembers where to send the browser by upload ID; the stub's upload ID
-/// <em>is</em> that address, encoded, so any replica can read it back.
+/// The stub keeps no state, with one exception. The real uploader remembers where to send the browser by upload ID; the
+/// stub's upload ID <em>is</em> that address, encoded, so any replica can read it back.
+/// </para>
+/// <para>
+/// The exception: a form sent with no file. The real uploader then says the upload is ready with no file in it, which
+/// is how the frontend finds out. <c>/status</c> is given only the upload ID, made before the form was sent, so the stub
+/// remembers the IDs of forms that came with no file, in memory, for <see cref="NoFileRemembered"/>. That works with one
+/// replica, as the journey tests' Docker Compose stack runs it. With several, a replica that didn't take the form says
+/// a file was received, as the stub did before.
 /// </para>
 /// <para>Copied from, not re-implemented:</para>
 /// <list type="bullet">
@@ -38,9 +48,19 @@ public static class CdpUploaderEndpoints
     public const string UploadRoute = "/upload-and-scan/{uploadId}";
     public const string StatusRoute = "/status/{uploadId}";
 
+    /// <summary>The name of the file input in the frontend's upload form.</summary>
+    public const string FileField = "file";
+
+    /// <summary>
+    /// How long the stub remembers that a form came with no file. The frontend asks as soon as the browser comes back
+    /// from the upload, within a second, and stops asking once told; a minute leaves room for a slow test run.
+    /// </summary>
+    public static readonly TimeSpan NoFileRemembered = TimeSpan.FromMinutes(1);
+
     public static IServiceCollection AddCdpUploaderStub(this IServiceCollection services)
     {
         services.AddSingleton<IStubInfo, CdpUploaderInfo>();
+        services.AddMemoryCache();
         return services;
     }
 
@@ -74,36 +94,76 @@ public static class CdpUploaderEndpoints
                 statusCode: StatusCodes.Status201Created);
         });
 
-        // Takes the form the browser posts, file and all, and sends the browser on to the address given at initiate.
-        group.MapPost(UploadRoute, (string uploadId) =>
-            Redirect(uploadId) is { } redirect
-                ? Results.Redirect(redirect)
-                : Results.NotFound(new { message = "UploadId not found" }));
+        // Takes the form the browser posts and sends the browser on to the address given at initiate. The file is thrown
+        // away; a form with no file is remembered, so /status can say so.
+        group.MapPost(UploadRoute, async (string uploadId, HttpRequest request, IMemoryCache noFile) =>
+        {
+            if (Redirect(uploadId) is not { } redirect)
+                return Results.NotFound(new { message = "UploadId not found" });
 
-        // What the uploader says of an upload: always that it has the file and is still scanning it.
-        group.MapGet(StatusRoute, (string uploadId) =>
-            Redirect(uploadId) is null
-                ? Results.NotFound(new { message = "UploadId not found" })
-                : Results.Ok(new
+            if (!await HasAFile(request))
+                noFile.Set(NoFileKey(uploadId), true, NoFileRemembered);
+
+            return Results.Redirect(redirect);
+        });
+
+        // What the uploader says of an upload. Sent with no file: ready, with no file in the form, as the real uploader
+        // goes straight to "ready" when no file was sent. Otherwise: it has the file and is still scanning it.
+        group.MapGet(StatusRoute, (string uploadId, IMemoryCache noFile) =>
+        {
+            if (Redirect(uploadId) is null)
+                return Results.NotFound(new { message = "UploadId not found" });
+
+            if (noFile.TryGetValue(NoFileKey(uploadId), out _))
+                return Results.Ok(new { uploadStatus = "ready", metadata = new { }, form = new { }, numberOfRejectedFiles = 0 });
+
+            return Results.Ok(new
+            {
+                uploadStatus = "pending",
+                metadata = new { },
+                form = new
                 {
-                    uploadStatus = "pending",
-                    metadata = new { },
-                    form = new
+                    file = new
                     {
-                        file = new
-                        {
-                            fileId = Datasets.DeterministicGuid.Create($"cdp-uploader-file:{uploadId}"),
-                            filename = "packaging-data.csv",
-                            contentType = "text/csv",
-                            fileStatus = "pending"
-                        }
+                        fileId = Datasets.DeterministicGuid.Create($"cdp-uploader-file:{uploadId}"),
+                        filename = "packaging-data.csv",
+                        contentType = "text/csv",
+                        fileStatus = "pending"
                     }
-                }));
+                }
+            });
+        });
 
         group.MapNotStubbed(Service);
 
         return app;
     }
+
+    /// <summary>
+    /// Whether the form has a file in its file input. A browser sends the input even when no file was chosen, with an
+    /// empty file name. Reads the parts' headers only, up to the file input, so a large file isn't read.
+    /// </summary>
+    private static async Task<bool> HasAFile(HttpRequest request)
+    {
+        if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var contentType)
+            || HeaderUtilities.RemoveQuotes(contentType.Boundary).Value is not { Length: > 0 } boundary)
+            return false;
+
+        var reader = new MultipartReader(boundary, request.Body);
+        while (await reader.ReadNextSectionAsync(request.HttpContext.RequestAborted) is { } section)
+        {
+            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
+                || HeaderUtilities.RemoveQuotes(disposition.Name).Value != FileField)
+                continue;
+
+            var fileName = HeaderUtilities.RemoveQuotes(disposition.FileName).Value;
+            return !string.IsNullOrEmpty(fileName);
+        }
+
+        return false;
+    }
+
+    private static string NoFileKey(string uploadId) => $"{Service}:no-file:{uploadId}";
 
     /// <summary>The address an upload ID carries, or null if it isn't one the stub made.</summary>
     private static string? Redirect(string uploadId)

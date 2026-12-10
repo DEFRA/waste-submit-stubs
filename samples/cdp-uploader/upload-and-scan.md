@@ -18,7 +18,7 @@ service.
 
 | Status | When | The stub |
 | --- | --- | --- |
-| `302` | The form was received. The browser is sent to the `redirect` given at initiate, while the file is scanned | `302` to that address. The form and its file are thrown away |
+| `302` | The form was received. The browser is sent to the `redirect` given at initiate, while the file is scanned | `302` to that address. The form and its file are thrown away. A form whose `file` input has no file name (none chosen) is remembered, so `status` says no file was sent |
 | `404` | No upload with that ID | `404` for an ID the stub didn't make |
 | `422` | The upload ID has already been used | Not stubbed: an ID can be used any number of times |
 
