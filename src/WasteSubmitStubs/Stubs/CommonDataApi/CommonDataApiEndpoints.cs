@@ -33,6 +33,7 @@ public static class CommonDataApiEndpoints
 
         var group = app.MapGroup(Prefix);
         group.MapApprovedSubmissionsWithObligations();
+        group.MapApprovedSubmissionsWithObligationsForOrganisation();
         group.MapNotStubbed(Service);
 
         // Test data discovery for the perf suite: the submitters and size of one year.

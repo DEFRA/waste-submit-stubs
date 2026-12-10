@@ -15,9 +15,13 @@ Base URL for a consumer: `http://<stub host>:8085/epr-common-data-api`.
 | Route | Status |
 | --- | --- |
 | `GET /api/submissions/v1/pom/approved-submissions/{periodYear}` | Stubbed |
+| `GET /api/submissions/v1/pom/approved-submissions/{periodYear}/organisation/{organisationId}` | Stubbed: one submitter's rows from the same year, as below |
 | Anything else under `/epr-common-data-api` | `501`, with the method and path logged |
 
-What each period year returns is set under `CommonDataApi:ApprovedSubmissions:Years` in `appsettings.json`:
+What each period year returns is set under `CommonDataApi:ApprovedSubmissions:Years` in `appsettings.json`. The
+single-organisation route returns the rows of that year whose submitter is `organisationId`, in the same order: a direct
+registrant gets itself and its subsidiaries, a compliance scheme its members. A submitter with no rows that year gets
+`204`, and an `organisationId` that isn't a GUID gets `404`, as no route matches it in the real service.
 
 | Year | Profile | Returns |
 | --- | --- | --- |
@@ -36,8 +40,9 @@ entry.
 
 #### Simulated upstream latency
 
-Every approved-submissions response that would reach the database (200, 204, 500 and 504) waits first. A `400` for a
-non-numeric year doesn't. Both settings default to 0.
+Every approved-submissions response that would reach the database (200, 204, 500 and 504) waits first, on both routes.
+A `400` for a non-numeric year, or a `404` for an `organisationId` that isn't a GUID, doesn't. Both settings default to
+0.
 
 | Environment variable | Effect |
 | --- | --- |
@@ -54,7 +59,9 @@ the real call will be slower:
 | Worst | 35020 | 0 | Every call as slow as PRD's slowest |
 
 The response shape, and where it was copied from, is in
-[samples/epr-common-data-api](samples/epr-common-data-api/approved-submissions-with-obligations.md).
+[samples/epr-common-data-api](samples/epr-common-data-api/approved-submissions-with-obligations.md), and for the
+single-organisation route in
+[its own sample](samples/epr-common-data-api/approved-submissions-with-obligations-for-organisation.md).
 
 All data is synthetic.
 
