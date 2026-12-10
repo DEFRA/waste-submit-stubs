@@ -9,6 +9,12 @@ namespace WasteSubmitStubs.Stubs.CommonDataApi.Submissions;
 public sealed record YearResponse(int Year, DatasetProfile Profile, string? Sizes, byte[]? Body, int RowCount, IReadOnlyList<SubmitterSummary> Submitters)
 {
     public int Bytes => Body?.Length ?? 0;
+
+    /// <summary>
+    /// Each submitter's own rows, serialised: what the single-organisation route returns. The same rows, in the same
+    /// order, as that submitter's part of <see cref="Body"/>.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, byte[]> BodyBySubmitter { get; init; } = new Dictionary<Guid, byte[]>();
 }
 
 /// <summary>One submitter in a year, for test data discovery.</summary>
@@ -57,8 +63,15 @@ public sealed class ApprovedSubmissionsCatalogue
             .Select(group => new SubmitterSummary(group.Key.SubmitterId, group.Key.SubmitterType,
                 group.Select(row => row.OrganisationId).Distinct().Count(), group.Count()))
             .ToList();
+        // GroupBy keeps the rows' order within each submitter.
+        var bodyBySubmitter = ordered
+            .GroupBy(row => row.SubmitterId)
+            .ToDictionary(group => group.Key, group => JsonSerializer.SerializeToUtf8Bytes(group.ToList(), JsonOptions));
         var sizesName = options.Profile == DatasetProfile.Generated ? options.Sizes : null;
-        return new YearResponse(year, options.Profile, sizesName, body, ordered.Count, submitters);
+        return new YearResponse(year, options.Profile, sizesName, body, ordered.Count, submitters)
+        {
+            BodyBySubmitter = bodyBySubmitter
+        };
     }
 
     private static GeneratedSizes SizesFor(int year, YearOptions options, IReadOnlyDictionary<string, GeneratedSizes> sizes)
