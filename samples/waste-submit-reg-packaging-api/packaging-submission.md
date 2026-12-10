@@ -56,6 +56,7 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
       "errorCount": 0,
       "warningCount": 0,
       "startedAt": "2026-12-07T11:28:56.705+00:00",
+      "sentAt": "2026-12-07T11:28:56.705+00:00",
       "rejectionCode": null,
       "uploadReference": null
     },
