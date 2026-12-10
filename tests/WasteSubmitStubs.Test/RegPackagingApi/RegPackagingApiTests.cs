@@ -108,6 +108,7 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
         Assert.Equal("packaging-data.csv", file.GetProperty("fileName").GetString());
         Assert.Equal(0, file.GetProperty("errorCount").GetInt32());
         Assert.Equal(0, file.GetProperty("warningCount").GetInt32());
+        Assert.Equal(file.GetProperty("startedAt").GetDateTimeOffset(), file.GetProperty("sentAt").GetDateTimeOffset());
     }
 
     [Fact]
