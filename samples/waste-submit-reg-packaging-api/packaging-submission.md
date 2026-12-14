@@ -41,7 +41,7 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
   "id": "019ae6a0-7c2f-7a11-9c4e-2b7d8f1e5c30",
   "organisationId": "0c9b7a54-3e2d-5f1a-8b6c-7d4e3f2a1b09",
   "complianceSchemeId": null,
-  "submissionPeriod": "January to June 2026",
+  "submissionPeriodId": 7,
   "packagingYear": 2026,
   "registrationYear": 2027,
   "status": "InProgress",
