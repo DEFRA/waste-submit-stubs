@@ -169,6 +169,9 @@ public static class PackagingFileUpload
         organisationId = OrganisationId,
         complianceSchemeId = (Guid?)null,
         submissionPeriodId = PackagingSubmissionPeriodTiles.OpenSubmissionPeriodId,
+        // The period's name, which the real API no longer sends. The frontend reads it until its SUB-461 pull request
+        // (#56) has merged. Remove it with the tiles' dataPeriods.
+        submissionPeriod = "January to June 2026",
         packagingYear = 2026,
         registrationYear = 2027,
         status = submittedAt is null ? "InProgress" : "SubmittedToRegulator",

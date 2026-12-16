@@ -76,3 +76,6 @@ Every list is `{ "items": [...] }`. Tiles are newest year first. Times are UK ti
 The real route decides which periods are visible and open from the date, and which data periods a submitter gets from
 `submitterType` and `producerSize`. The stub does neither: it returns these two tiles for every request, 2026-H1 open
 and 2022-H1 closed, so a test run gives the same answer on any day.
+
+Until the frontend's SUB-461 pull request has merged, the stub also sends each tile's data
+collection periods under their old name, `dataPeriods`, which the real API no longer does.

@@ -54,6 +54,10 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
         Assert.Equal($"{year}-01-01", dataPeriod.GetProperty("startDate").GetString());
         Assert.Equal($"{year}-06-30", dataPeriod.GetProperty("endDate").GetString());
         Assert.Equal("Large", dataPeriod.GetProperty("producerSize").GetString());
+
+        // The old name, for frontends from before SUB-461.
+        Assert.Equal(
+            tile.GetProperty("dataCollectionPeriods").GetRawText(), tile.GetProperty("dataPeriods").GetRawText());
     }
 
     private async Task<JsonElement> StartUpload()
@@ -111,8 +115,9 @@ public class RegPackagingApiTests(WebApplicationFactory<Program> factory) : ICla
         Assert.Equal(0, file.GetProperty("errorCount").GetInt32());
         Assert.Equal(0, file.GetProperty("warningCount").GetInt32());
         Assert.Equal(file.GetProperty("startedAt").GetDateTimeOffset(), file.GetProperty("sentAt").GetDateTimeOffset());
-        // January to June 2026, by the id the tiles give it.
+        // January to June 2026, by the id the tiles give it, and by its name for frontends from before SUB-461.
         Assert.Equal(7, body.GetProperty("submissionPeriodId").GetInt32());
+        Assert.Equal("January to June 2026", body.GetProperty("submissionPeriod").GetString());
     }
 
     [Fact]

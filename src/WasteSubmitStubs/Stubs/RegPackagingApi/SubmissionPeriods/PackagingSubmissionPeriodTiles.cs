@@ -55,15 +55,9 @@ public static class PackagingSubmissionPeriodTiles
     }
 
     /// <summary>A January to June tile for a large producer: opens 1 April, deadline 1 October, UK summer time.</summary>
-    private static object Tile(int id, int year, string code, bool isOpen) => new
+    private static object Tile(int id, int year, string code, bool isOpen)
     {
-        id,
-        name = $"January to June {year}",
-        year,
-        openingDate = $"{year}-04-01T00:00:00+01:00",
-        deadlineDate = $"{year}-10-01T23:59:00+01:00",
-        isOpen,
-        dataCollectionPeriods = new[]
+        var dataCollectionPeriods = new[]
         {
             new
             {
@@ -74,6 +68,20 @@ public static class PackagingSubmissionPeriodTiles
                 endDate = $"{year}-06-30",
                 producerSize = "Large"
             }
-        }
-    };
+        };
+
+        return new
+        {
+            id,
+            name = $"January to June {year}",
+            year,
+            openingDate = $"{year}-04-01T00:00:00+01:00",
+            deadlineDate = $"{year}-10-01T23:59:00+01:00",
+            isOpen,
+            dataCollectionPeriods,
+            // The old name, which the real API no longer sends. The frontend reads it until its SUB-461 pull request
+            // (#56) has merged. Remove it once open branches have caught up.
+            dataPeriods = dataCollectionPeriods
+        };
+    }
 }

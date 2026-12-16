@@ -34,6 +34,9 @@ so it reads the time the upload started from the ID:
 
 It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmissionFee`.
 
+Until the frontend's SUB-461 pull request has merged, the stub also sends the period's name as
+`submissionPeriod`, which the real API no longer does.
+
 ## A 200 response, once the file has been checked
 
 ```json
