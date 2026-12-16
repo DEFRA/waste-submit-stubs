@@ -18,7 +18,7 @@ service.
 ```json
 {
   "organisationId": "11111111-1111-4111-8111-111111111111",
-  "submissionPeriod": "January to June 2026"
+  "submissionPeriodId": 7
 }
 ```
 
