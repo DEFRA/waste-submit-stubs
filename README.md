@@ -171,8 +171,11 @@ doesn't check the API key.
 | `GET /describe` | Stubbed: names the service, so the frontend's home page shows the backend as Healthy |
 | `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
 | `POST /packaging/submissions/file-uploads` | Stubbed: starts a packaging file upload, with a new submission every time |
+| `GET /packaging/submissions?organisationId=&submissionPeriodId=` | Stubbed: always 404 `packaging.not_started`. The stub keeps nothing, so a list of periods shows every period as not started, even after submitting |
 | `GET /packaging/submissions/{packagingSubmissionId}` | Stubbed: the next step is `AwaitFileCheck` for 3 seconds after the upload started, then `SubmitToRegulator` with a valid file |
 | `POST /packaging/submissions/{packagingSubmissionId}/file-sent` | Stubbed: answers as the read above does. The real API also records that the file was sent, which starts its time limit for the result |
+| `GET /packaging/submissions/{packagingSubmissionId}/files/{fileId}/content` | Stubbed: every file downloads as the same small CSV, `packaging-data.csv` |
+| `POST /packaging/submissions/{packagingSubmissionId}/submit` | Stubbed: answers with the submission as `SubmittedToRegulator`, under a new ID that reads as submitted from then on. The real API keeps the ID, and writes the file's rows to its database afterwards |
 | Anything else under `/waste-submit-reg-packaging-api` | `501`, with the method and path logged |
 
 The tiles route ignores the query string and the date. The real route works out which periods are visible and open
