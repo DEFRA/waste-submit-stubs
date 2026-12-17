@@ -15,9 +15,13 @@ Base URL for a consumer: `http://<stub host>:8085/epr-common-data-api`.
 | Route | Status |
 | --- | --- |
 | `GET /api/submissions/v1/pom/approved-submissions/{periodYear}` | Stubbed |
+| `GET /api/submissions/v1/pom/approved-submissions/{periodYear}/organisation/{organisationId}` | Stubbed: one submitter's rows from the same year, as below |
 | Anything else under `/epr-common-data-api` | `501`, with the method and path logged |
 
-What each period year returns is set under `CommonDataApi:ApprovedSubmissions:Years` in `appsettings.json`:
+What each period year returns is set under `CommonDataApi:ApprovedSubmissions:Years` in `appsettings.json`. The
+single-organisation route returns the rows of that year whose submitter is `organisationId`, in the same order: a direct
+registrant gets itself and its subsidiaries, a compliance scheme its members. A submitter with no rows that year gets
+`204`, and an `organisationId` that isn't a GUID gets `404`, as no route matches it in the real service.
 
 | Year | Profile | Returns |
 | --- | --- | --- |
@@ -36,8 +40,9 @@ entry.
 
 #### Simulated upstream latency
 
-Every approved-submissions response that would reach the database (200, 204, 500 and 504) waits first. A `400` for a
-non-numeric year doesn't. Both settings default to 0.
+Every approved-submissions response that would reach the database (200, 204, 500 and 504) waits first, on both routes.
+A `400` for a non-numeric year, or a `404` for an `organisationId` that isn't a GUID, doesn't. Both settings default to
+0.
 
 | Environment variable | Effect |
 | --- | --- |
@@ -54,7 +59,9 @@ the real call will be slower:
 | Worst | 35020 | 0 | Every call as slow as PRD's slowest |
 
 The response shape, and where it was copied from, is in
-[samples/epr-common-data-api](samples/epr-common-data-api/approved-submissions-with-obligations.md).
+[samples/epr-common-data-api](samples/epr-common-data-api/approved-submissions-with-obligations.md), and for the
+single-organisation route in
+[its own sample](samples/epr-common-data-api/approved-submissions-with-obligations-for-organisation.md).
 
 All data is synthetic.
 
@@ -164,7 +171,11 @@ doesn't check the API key.
 | `GET /describe` | Stubbed: names the service, so the frontend's home page shows the backend as Healthy |
 | `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
 | `POST /packaging/submissions/file-uploads` | Stubbed: starts a packaging file upload, with a new submission every time |
+| `GET /packaging/submissions?organisationId=&submissionPeriodId=` | Stubbed: always 404 `packaging.not_started`. The stub keeps nothing, so a list of periods shows every period as not started, even after submitting |
 | `GET /packaging/submissions/{packagingSubmissionId}` | Stubbed: the next step is `AwaitFileCheck` for 3 seconds after the upload started, then `SubmitToRegulator` with a valid file |
+| `POST /packaging/submissions/{packagingSubmissionId}/file-sent` | Stubbed: answers as the read above does. The real API also records that the file was sent, which starts its time limit for the result |
+| `GET /packaging/submissions/{packagingSubmissionId}/files/{fileId}/content` | Stubbed: every file downloads as the same small CSV, `packaging-data.csv` |
+| `POST /packaging/submissions/{packagingSubmissionId}/submit` | Stubbed: answers with the submission as `SubmittedToRegulator`, under a new ID that reads as submitted from then on. The real API keeps the ID, and writes the file's rows to its database afterwards |
 | Anything else under `/waste-submit-reg-packaging-api` | `501`, with the method and path logged |
 
 The tiles route ignores the query string and the date. The real route works out which periods are visible and open
@@ -190,12 +201,16 @@ uploader.
 | --- | --- |
 | `POST /initiate` | Stubbed: gives the upload URL and status URL. `400` unless `redirect` is a path on the same host |
 | `POST /upload-and-scan/{uploadId}` | Stubbed: takes the form, throws the file away and sends the browser to the `redirect` given at initiate |
-| `GET /status/{uploadId}` | Stubbed: always a file received and still being scanned |
+| `GET /status/{uploadId}` | Stubbed: a file received and still being scanned; or, for a form sent with no file, ready with no file |
 | Anything else under `/cdp-uploader` | `501`, with the method and path logged |
 
 Nothing is stored, scanned or put in S3, and no callback is made: the waste-submit-reg-packaging-api stub plays the
-part of the file having been checked. The stub keeps no state, so an upload ID is the `redirect`, encoded, and can be
-used any number of times.
+part of the file having been checked. An upload ID is the `redirect`, encoded, and can be used any number of times.
+
+The stub keeps one piece of state, an exception to the rule: the IDs of uploads whose form came with no file, in memory
+for a minute, so `status` can say no file was sent, as the real uploader does. That works with one replica, as the
+journey tests' Docker Compose stack runs it. With several, a replica that didn't take the form says a file was
+received.
 
 ## Admin routes
 

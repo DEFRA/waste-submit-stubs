@@ -34,6 +34,9 @@ so it reads the time the upload started from the ID:
 
 It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmissionFee`.
 
+Until the frontend's SUB-461 pull request has merged, the stub also sends the period's name as
+`submissionPeriod`, which the real API no longer does.
+
 ## A 200 response, once the file has been checked
 
 ```json
@@ -41,7 +44,7 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
   "id": "019ae6a0-7c2f-7a11-9c4e-2b7d8f1e5c30",
   "organisationId": "0c9b7a54-3e2d-5f1a-8b6c-7d4e3f2a1b09",
   "complianceSchemeId": null,
-  "submissionPeriod": "January to June 2026",
+  "submissionPeriodId": 7,
   "packagingYear": 2026,
   "registrationYear": 2027,
   "status": "InProgress",
@@ -56,7 +59,9 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
       "errorCount": 0,
       "warningCount": 0,
       "startedAt": "2026-12-07T11:28:56.705+00:00",
-      "rejectionCode": null
+      "sentAt": "2026-12-07T11:28:56.705+00:00",
+      "rejectionCode": null,
+      "uploadReference": null
     },
     "paymentReference": null,
     "submittedFileId": null,
@@ -70,3 +75,8 @@ It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmission
 
 While the file is being checked, `nextStep` is `AwaitFileCheck`, `latestFile.status` is `Uploading`, and `fileName`,
 `errorCount` and `warningCount` are null. Enums are their names.
+
+`latestFile.uploadReference` is always null in the stub. The real API returns the reference the frontend gave the CDP
+uploader for the upload whose result was kept (`SubmissionFileView` in `PackagingSubmissionView.cs`, on branch
+`SUB-432-packaging-upload-resilience`), and the frontend fails a file whose reference is set and isn't its own. With
+null, every file passes.
