@@ -13,8 +13,9 @@ in the local stack without reaching Azure, and journey tested on GitHub without 
 - **Every route names its sources** (repo, file and commit) in its XML doc and in `samples/<repo-name>/`. See
   [docs/adding-a-route.md](docs/adding-a-route.md).
 - **No mutable state.** Responses come from config and a seed, with IDs from `DeterministicGuid`. Several replicas
-  must serve the same data, and a restart must not change it. One exception: the cdp-uploader stub remembers, in
-  memory, which uploads came with no file (README, cdp-uploader). Don't add another without the team agreeing.
+  must serve the same data, and a restart must not change it. Two exceptions, both in memory: the cdp-uploader stub
+  remembers which uploads came with no file, and which submissions had a file that fails (README, cdp-uploader). Don't
+  add another without the team agreeing.
 - **Anything not stubbed returns `501`** through `MapNotStubbed`, mapped last in each group.
 - **Synthetic data only.** Never put production rows, IDs, names or personal data in fixtures, samples, config or
   tests. Production counts (how many rows, submitters and so on) are fine for sizing.
