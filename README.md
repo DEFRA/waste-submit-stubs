@@ -172,7 +172,7 @@ doesn't check the API key.
 | `GET /submission-periods/packaging-tiles` | Stubbed: two tiles, January to June 2026 with data period `2026-H1`, always open, and January to June 2022 with data period `2022-H1`, always closed |
 | `POST /packaging/submissions/file-uploads` | Stubbed: starts a packaging file upload, with a new submission every time |
 | `GET /packaging/submissions?organisationId=&submissionPeriodId=` | Stubbed: always 404 `packaging.not_started`. The stub keeps nothing, so a list of periods shows every period as not started, even after submitting |
-| `GET /packaging/submissions/{packagingSubmissionId}` | Stubbed: the next step is `AwaitFileCheck` for 3 seconds after the upload started, then `SubmitToRegulator` with a valid file |
+| `GET /packaging/submissions/{packagingSubmissionId}` | Stubbed: the next step is `AwaitFileCheck` for 3 seconds after the upload started, then `SubmitToRegulator` with a valid file, or `FixErrors` with an invalid one for a [file that fails](#files-that-fail-validation) |
 | `POST /packaging/submissions/{packagingSubmissionId}/file-sent` | Stubbed: answers as the read above does. The real API also records that the file was sent, which starts its time limit for the result |
 | `GET /packaging/submissions/{packagingSubmissionId}/files/{fileId}/content` | Stubbed: every file downloads as the same small CSV, `packaging-data.csv` |
 | `POST /packaging/submissions/{packagingSubmissionId}/submit` | Stubbed: answers with the submission as `SubmittedToRegulator`, under a new ID that reads as submitted from then on. The real API keeps the ID, and writes the file's rows to its database afterwards |
@@ -183,10 +183,23 @@ from the date, and which data periods a submitter gets; the stub returns the sam
 gives the same answer on any day. Checks of the real rules belong in the API's own tests and in the journey tests' `api`
 profile, which runs against a deployed API.
 
-The two packaging submission routes are what the frontend's packaging file upload calls. The stub keeps no state, so
-the time an upload started is carried in the submission's ID (a version 7 UUID): the submission is "being checked"
-for 3 seconds after it, which is long enough for the frontend's waiting page to be seen and tested. Every file passes;
-a rejected or invalid file is not stubbed.
+The two packaging submission routes are what the frontend's packaging file upload calls. The time an
+upload started is carried in the submission's ID (a version 7 UUID): the submission is "being checked" for 3 seconds
+after it, which is long enough for the frontend's waiting page to be seen and tested.
+
+#### Files that fail validation
+
+A file passes unless it has one of these names, exactly. The stub never reads the file, so give it the content its name
+says: the same test then works against the real API.
+
+| File name | What the submission says |
+| --- | --- |
+| `wrong-columns.csv` | `FixErrors`, an `Invalid` file with `rejectionCode` `80` and 1 error |
+| `organisation-id-errors.csv` | `FixErrors`, an `Invalid` file with no `rejectionCode` and 2 errors |
+
+The upload has to go through the cdp-uploader stub, which sees the name. A corrected file starts a new submission, as
+every upload here does; the real API keeps the same one. A file the uploader rejects, such as one with a virus, is not
+stubbed.
 
 ### cdp-uploader
 
@@ -207,10 +220,15 @@ uploader.
 Nothing is stored, scanned or put in S3, and no callback is made: the waste-submit-reg-packaging-api stub plays the
 part of the file having been checked. An upload ID is the `redirect`, encoded, and can be used any number of times.
 
-The stub keeps one piece of state, an exception to the rule: the IDs of uploads whose form came with no file, in memory
-for a minute, so `status` can say no file was sent, as the real uploader does. That works with one replica, as the
-journey tests' Docker Compose stack runs it. With several, a replica that didn't take the form says a file was
-received.
+The stub keeps two pieces of state, in memory, as exceptions to the rule:
+
+- the IDs of uploads whose form came with no file, for a minute, so `status` can say no file was sent, as the real
+  uploader does;
+- the IDs of submissions whose file is [one that fails](#files-that-fail-validation), for five minutes, so the
+  waste-submit-reg-packaging-api stub can say so.
+
+That works with one replica, as the journey tests' Docker Compose stack runs it. With several, a replica that didn't
+take the form says a file was received, and that it is valid.
 
 ## Admin routes
 

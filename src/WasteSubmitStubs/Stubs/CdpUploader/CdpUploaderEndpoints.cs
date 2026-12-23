@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using WasteSubmitStubs.Admin;
 using WasteSubmitStubs.Fallback;
+using WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 
 namespace WasteSubmitStubs.Stubs.CdpUploader;
 
@@ -19,15 +20,19 @@ namespace WasteSubmitStubs.Stubs.CdpUploader;
 /// does none of that: it takes the form, throws the file away and sends the browser on, which is all the frontend sees.
 /// The waste-submit-reg-packaging-api stub plays the part of the file having been checked.
 /// <para>
-/// The stub keeps no state, with one exception. The real uploader remembers where to send the browser by upload ID; the
+/// The stub keeps no state, with two exceptions. The real uploader remembers where to send the browser by upload ID; the
 /// stub's upload ID <em>is</em> that address, encoded, so any replica can read it back.
 /// </para>
 /// <para>
-/// The exception: a form sent with no file. The real uploader then says the upload is ready with no file in it, which
+/// The first: a form sent with no file. The real uploader then says the upload is ready with no file in it, which
 /// is how the frontend finds out. <c>/status</c> is given only the upload ID, made before the form was sent, so the stub
 /// remembers the IDs of forms that came with no file, in memory, for <see cref="NoFileRemembered"/>. That works with one
 /// replica, as the journey tests' Docker Compose stack runs it. With several, a replica that didn't take the form says
 /// a file was received, as the stub did before.
+/// </para>
+/// <para>
+/// The second: a file named as one that fails validation. The submission it was uploaded for is remembered, so the
+/// waste-submit-reg-packaging-api stub can say so (<see cref="FailedFiles"/>).
 /// </para>
 /// <para>Copied from, not re-implemented:</para>
 /// <list type="bullet">
@@ -95,14 +100,16 @@ public static class CdpUploaderEndpoints
         });
 
         // Takes the form the browser posts and sends the browser on to the address given at initiate. The file is thrown
-        // away; a form with no file is remembered, so /status can say so.
-        group.MapPost(UploadRoute, async (string uploadId, HttpRequest request, IMemoryCache noFile) =>
+        // away; a form with no file is remembered, so /status can say so, and so is a file whose name says it fails.
+        group.MapPost(UploadRoute, async (string uploadId, HttpRequest request, IMemoryCache cache) =>
         {
             if (Redirect(uploadId) is not { } redirect)
                 return Results.NotFound(new { message = "UploadId not found" });
 
-            if (!await HasAFile(request))
-                noFile.Set(NoFileKey(uploadId), true, NoFileRemembered);
+            if (await FileNameOf(request) is not { } fileName)
+                cache.Set(NoFileKey(uploadId), true, NoFileRemembered);
+            else if (SubmissionIn(redirect) is { } submissionId)
+                cache.RememberFailedFile(submissionId, fileName);
 
             return Results.Redirect(redirect);
         });
@@ -140,14 +147,15 @@ public static class CdpUploaderEndpoints
     }
 
     /// <summary>
-    /// Whether the form has a file in its file input. A browser sends the input even when no file was chosen, with an
-    /// empty file name. Reads the parts' headers only, up to the file input, so a large file isn't read.
+    /// The name of the file in the form's file input, or null when it has none. A browser sends the input even when
+    /// no file was chosen, with an empty file name. Reads the parts' headers only, up to the file input, so a large file
+    /// isn't read.
     /// </summary>
-    private static async Task<bool> HasAFile(HttpRequest request)
+    private static async Task<string?> FileNameOf(HttpRequest request)
     {
         if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var contentType)
             || HeaderUtilities.RemoveQuotes(contentType.Boundary).Value is not { Length: > 0 } boundary)
-            return false;
+            return null;
 
         var reader = new MultipartReader(boundary, request.Body);
         while (await reader.ReadNextSectionAsync(request.HttpContext.RequestAborted) is { } section)
@@ -157,10 +165,20 @@ public static class CdpUploaderEndpoints
                 continue;
 
             var fileName = HeaderUtilities.RemoveQuotes(disposition.FileName).Value;
-            return !string.IsNullOrEmpty(fileName);
+            return string.IsNullOrEmpty(fileName) ? null : fileName;
         }
 
-        return false;
+        return null;
+    }
+
+    /// <summary>The submission the frontend's "checking" page is about, which its address names, or null.</summary>
+    private static Guid? SubmissionIn(string redirect)
+    {
+        var queryStart = redirect.IndexOf('?');
+        return queryStart >= 0
+            && Guid.TryParse(QueryHelpers.ParseQuery(redirect[queryStart..])["submission"], out var id)
+                ? id
+                : null;
     }
 
     private static string NoFileKey(string uploadId) => $"{Service}:no-file:{uploadId}";

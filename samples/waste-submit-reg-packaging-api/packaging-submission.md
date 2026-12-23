@@ -24,15 +24,18 @@ service.
 ## What the stub returns, and when
 
 The frontend's "checking your file" page asks this route what the producer does next, and reloads while the answer is
-`AwaitFileCheck`. The real API changes its answer when the CDP uploader's callback arrives. The stub keeps no state,
-so it reads the time the upload started from the ID:
+`AwaitFileCheck`. The real API changes its answer when the CDP uploader's callback arrives. The stub reads the time the upload started from the ID:
 
 | The ID | `nextStep` | `latestFile.status` |
 | --- | --- | --- |
 | Made by the stub in the last 3 seconds | `AwaitFileCheck` | `Uploading` |
+| The same, more than 3 seconds ago, and its file was named as [one that fails](../../README.md#files-that-fail-validation) | `FixErrors` | `Invalid` |
 | Made by the stub more than 3 seconds ago, or any other ID | `SubmitToRegulator` | `Valid` |
 
-It never returns `UploadFile` (a rejected file), `FixErrors` or `PayResubmissionFee`.
+An `Invalid` file has its `errorCount`, and a `rejectionCode` when it failed as a whole (`80`, wrong columns). A file
+with errors in its rows has none.
+
+It never returns `UploadFile` (a rejected file) or `PayResubmissionFee`.
 
 Until the frontend's SUB-461 pull request has merged, the stub also sends the period's name as
 `submissionPeriod`, which the real API no longer does.

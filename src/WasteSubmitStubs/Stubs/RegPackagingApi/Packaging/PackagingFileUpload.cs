@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Caching.Memory;
 using WasteSubmitStubs.Datasets;
 using WasteSubmitStubs.Stubs.RegPackagingApi.SubmissionPeriods;
 
@@ -14,12 +15,16 @@ namespace WasteSubmitStubs.Stubs.RegPackagingApi.Packaging;
 /// </summary>
 /// <remarks>
 /// A real upload is checked for a few seconds, during which the frontend shows a waiting page. The stub keeps no
-/// state, so the time the upload started is carried in the submission's ID (a version 7 UUID, as the real API's IDs
-/// are): for <see cref="CheckSeconds"/> seconds after it, the submission's next step is <c>AwaitFileCheck</c>, and
+/// state for that, so the time the upload started is carried in the submission's ID (a version 7 UUID, as the real
+/// API's IDs are): for <see cref="CheckSeconds"/> seconds after it, the submission's next step is <c>AwaitFileCheck</c>, and
 /// then <c>SubmitToRegulator</c> with a valid file. Any replica works that out from the ID alone. This is the one ID
 /// here that isn't a <see cref="DeterministicGuid"/>, for that reason.
 /// <para>
-/// So every upload starts a new submission and every file passes. The real API finds the submitter's existing
+/// A file passes unless its name is one of <see cref="FailedFiles"/>: then the next step is <c>FixErrors</c> with an
+/// invalid file. That is remembered in memory, for a few minutes.
+/// </para>
+/// <para>
+/// Every upload starts a new submission, a corrected file's too. The real API finds the submitter's existing
 /// submission, hears the result from the CDP uploader's callback, and can reject or fail a file. It also refuses to
 /// start an upload while one is in progress, and fails one whose result doesn't come in time, counted from "file
 /// sent": the stub does neither, and "file sent" changes nothing here. Its body, which names the file, isn't read.
@@ -114,7 +119,7 @@ public static class PackagingFileUpload
         return group;
     }
 
-    private static IResult SubmissionNow(Guid packagingSubmissionId, TimeProvider time)
+    private static IResult SubmissionNow(Guid packagingSubmissionId, TimeProvider time, IMemoryCache cache)
     {
         var startedAt = StartedAt(packagingSubmissionId);
 
@@ -127,7 +132,8 @@ public static class PackagingFileUpload
 
         var beingChecked = startedAt is not null && time.GetUtcNow() < startedAt.Value.AddSeconds(CheckSeconds);
 
-        return Results.Ok(Submission(packagingSubmissionId, startedAt ?? time.GetUtcNow(), beingChecked));
+        return Results.Ok(Submission(packagingSubmissionId, startedAt ?? time.GetUtcNow(), beingChecked,
+            failed: beingChecked ? null : cache.FailedFileOf(packagingSubmissionId)));
     }
 
     /// <summary>A submission's one file. A submitted submission has the file it had before it was submitted.</summary>
@@ -163,7 +169,8 @@ public static class PackagingFileUpload
     }
 
     private static object Submission(
-        Guid id, DateTimeOffset startedAt, bool beingChecked, DateTimeOffset? submittedAt = null) => new
+        Guid id, DateTimeOffset startedAt, bool beingChecked, DateTimeOffset? submittedAt = null,
+        FailedFile? failed = null) => new
     {
         id,
         organisationId = OrganisationId,
@@ -175,7 +182,10 @@ public static class PackagingFileUpload
         packagingYear = 2026,
         registrationYear = 2027,
         status = submittedAt is null ? "InProgress" : "SubmittedToRegulator",
-        nextStep = submittedAt is not null ? null : beingChecked ? "AwaitFileCheck" : "SubmitToRegulator",
+        nextStep = submittedAt is not null ? null
+            : beingChecked ? "AwaitFileCheck"
+            : failed is not null ? "FixErrors"
+            : "SubmitToRegulator",
         cycle = new
         {
             cycleNumber = 1,
@@ -183,14 +193,14 @@ public static class PackagingFileUpload
             latestFile = new
             {
                 id = FileId(id),
-                status = beingChecked ? "Uploading" : "Valid",
-                fileName = beingChecked ? null : FileName,
-                errorCount = beingChecked ? (int?)null : 0,
+                status = beingChecked ? "Uploading" : failed is not null ? "Invalid" : "Valid",
+                fileName = beingChecked ? null : failed?.FileName ?? FileName,
+                errorCount = beingChecked ? (int?)null : failed?.ErrorCount ?? 0,
                 warningCount = beingChecked ? (int?)null : 0,
                 startedAt,
                 // The stub keeps no state, so the file is "sent" at the moment its upload started.
                 sentAt = startedAt,
-                rejectionCode = (string?)null,
+                rejectionCode = failed?.RejectionCode,
                 // Always null: the frontend only fails a file whose reference is set and isn't its own.
                 uploadReference = (string?)null
             },

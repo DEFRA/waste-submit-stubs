@@ -43,8 +43,7 @@ stub says the file has been checked:
 
 For a form sent with no file, the stub says what the real uploader does: the upload is `ready`, with no `file` in
 `form`. The real uploader goes straight to `ready` when no file was sent (`src/server/upload-and-scan/controller.js`).
-The stub remembers which upload IDs came with no file, in memory, for a minute: the one state it keeps (see the
-README).
+The stub remembers which upload IDs came with no file, in memory, for a minute (see the README).
 
 ```json
 {
