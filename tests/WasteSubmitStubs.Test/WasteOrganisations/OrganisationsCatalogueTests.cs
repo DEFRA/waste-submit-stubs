@@ -54,6 +54,8 @@ public class OrganisationsCatalogueTests
     [InlineData("\"200002\"", "\"20000A\"", "'20000A' is not 6 digits")]
     [InlineData("member@example.com", "Operator@example.com", "Operator@example.com is listed more than once")]
     [InlineData("member@example.com", "member", "'member' is not an email address")]
+    [InlineData("member@example.com", "member+success@example.com", "ends in a scenario tag")]
+    [InlineData("member@example.com", "member+Server-Error@example.com", "ends in a scenario tag")]
     [InlineData("\"Scotland\"", "\"France\"", "200002: the nation 'France'")]
     [InlineData("\"Northern Ireland\"", "\"NI\"", "200001: the nation 'NI'")]
     [InlineData("-000000000002\"", "-000000000001\"", "more than one organisation has the id")]

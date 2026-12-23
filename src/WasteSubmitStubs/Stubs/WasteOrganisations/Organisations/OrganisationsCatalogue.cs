@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WasteSubmitStubs.Stubs.AzureAdB2c;
 
 namespace WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 
@@ -35,6 +36,8 @@ public sealed class OrganisationsCatalogue
             foreach (var (email, userId) in organisation.TestUsers.Select(user => (user.Email, user.UserId)))
             {
                 Require(email.Contains('@') && email == email.Trim(), $"{organisation.ReferenceNumber}: '{email}' is not an email address");
+                Require(B2cScenarios.FromEmail(email).Email == email,
+                    $"{organisation.ReferenceNumber}: '{email}' ends in a scenario tag, which sign-in removes, so list it without the tag");
                 Require(_userByEmail.TryAdd(email, new SignedInUser(userId, organisation.ReferenceNumber)),
                     $"the test email {email} is listed more than once");
             }
