@@ -97,6 +97,15 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     [InlineData("999999")]
     [InlineData("10000")]
     [InlineData("not-a-number")]
+    [InlineData("0165282")]
+    [InlineData("1652820")]
+    [InlineData("%20165282")]
+    [InlineData("165282%20")]
+    [InlineData("165282%2F")]
+    [InlineData("%D9%A1%D9%A6%D9%A5%D9%A2%D9%A8%D9%A2")]
+    [InlineData("..%2Forganisations.json")]
+    [InlineData("test+directproducer@ee.com")]
+    [InlineData("110001")]
     [InlineData("a560a736-c00b-4755-8513-68a9e75cc4d9")]
     public async Task AnyOtherReferenceNumber_Returns404(string referenceNumber)
     {
@@ -108,12 +117,34 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     [Theory]
     [InlineData("GET", "/waste-organisations/organisations")]
     [InlineData("POST", "/waste-organisations/organisations/165282")]
+    [InlineData("PUT", "/waste-organisations/organisations/165282")]
+    [InlineData("DELETE", "/waste-organisations/organisations/165282")]
+    [InlineData("GET", "/waste-organisations")]
     [InlineData("GET", "/waste-organisations/organisations/165282/subsidiaries")]
     public async Task AnythingElse_Returns501(string method, string path)
     {
         using var response = await factory.CreateClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), path), Token);
 
         Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task EveryOrganisationInTheFile_IsReturnedAsJsonInCamelCase()
+    {
+        string[] fields = ["organisationId", "name", "referenceNumber", "nation", "operatesComplianceSchemes", "complianceSchemes",
+            "memberOfComplianceScheme"];
+        var info = await GetJson("/admin/info");
+        var organisations = info.GetProperty("stubs").GetProperty("waste-organisations").GetProperty("organisations");
+
+        foreach (var number in organisations.EnumerateArray().Select(o => o.GetProperty("referenceNumber").GetString()))
+        {
+            using var response = await factory.CreateClient().GetAsync(Route + number, Token);
+            var body = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(fields, body.EnumerateObject().Select(field => field.Name));
+        }
     }
 
     [Fact]

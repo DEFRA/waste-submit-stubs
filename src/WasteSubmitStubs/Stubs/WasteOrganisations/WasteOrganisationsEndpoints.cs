@@ -15,8 +15,7 @@ public static class WasteOrganisationsEndpoints
 
     public static IServiceCollection AddWasteOrganisationsStub(this IServiceCollection services)
     {
-        services.AddSingleton(provider => OrganisationsCatalogue.Parse(File.ReadAllText(
-            Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, OrganisationsCatalogue.FilePath))));
+        services.AddSingleton(provider => OrganisationsCatalogue.Load(provider.GetRequiredService<IHostEnvironment>().ContentRootPath));
         services.AddSingleton<IStubInfo, WasteOrganisationsInfo>();
         return services;
     }

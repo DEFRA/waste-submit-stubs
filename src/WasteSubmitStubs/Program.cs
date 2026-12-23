@@ -5,6 +5,7 @@ using WasteSubmitStubs.Stubs.CdpUploader;
 using WasteSubmitStubs.Stubs.CommonDataApi;
 using WasteSubmitStubs.Stubs.RegPackagingApi;
 using WasteSubmitStubs.Stubs.WasteOrganisations;
+using WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,9 +24,20 @@ app.MapCommonDataApiStub();
 app.MapAzureAdB2cStub();
 app.MapRegPackagingApiStub();
 app.MapCdpUploaderStub();
-app.MapWasteOrganisationsStub();
+try
+{
+    app.MapWasteOrganisationsStub();
+}
+catch (OrganisationsFileException exception)
+{
+    // Left unhandled, .NET spins instead of exiting when it's a container's main process.
+    app.Logger.LogCritical("{Problem}", exception.Message);
+    return 1;
+}
+
 app.MapAdmin();
 app.Run();
+return 0;
 
 namespace WasteSubmitStubs
 {

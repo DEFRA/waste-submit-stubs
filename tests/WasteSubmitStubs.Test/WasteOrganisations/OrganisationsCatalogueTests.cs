@@ -56,6 +56,7 @@ public class OrganisationsCatalogueTests
     [InlineData("member@example.com", "member", "'member' is not an email address")]
     [InlineData("member@example.com", "member+success@example.com", "ends in a scenario tag")]
     [InlineData("member@example.com", "member+Server-Error@example.com", "ends in a scenario tag")]
+    [InlineData("\"complianceSchemes\": []", "\"complianceSchemes\": null", "complianceSchemes")]
     [InlineData("\"Scotland\"", "\"France\"", "200002: the nation 'France'")]
     [InlineData("\"Northern Ireland\"", "\"NI\"", "200001: the nation 'NI'")]
     [InlineData("-000000000002\"", "-000000000001\"", "more than one organisation has the id")]
@@ -68,24 +69,103 @@ public class OrganisationsCatalogueTests
     [InlineData("\"name\": \"Member\",", "", "name")]
     [InlineData("\"name\": \"Member\"", "\"name\": null", "name")]
     [InlineData("\"name\": \"Member\"", "\"nmae\": \"Member\"", "nmae")]
+    [InlineData("\"testUsers\": [{ \"email\": \"member@example.com\", \"userId\": \"00000000-0000-4000-8000-0000000000b2\" }]",
+        "\"testUsers\": [null]", "200002: testUsers has an empty entry")]
+    [InlineData("\"complianceSchemes\": []",
+        "\"complianceSchemes\": [null]", "200002: complianceSchemes has an empty entry")]
+    [InlineData("\"name\": \"Member\"",
+        "\"name\": \" \"", "200002: the organisation has no name")]
+    [InlineData("\"name\": \"Scheme\", \"nation\"",
+        "\"name\": \"\", \"nation\"", "200001: a compliance scheme has no name")]
+    [InlineData("\"name\": \"Member\"",
+        "\"name\": \"Other\", \"name\": \"Member\"", "name")]
+    [InlineData("00000000-0000-4000-8000-000000000002",
+        "00000000-0000-0000-0000-000000000000", "200002: an id is all zeros")]
+    [InlineData("00000000-0000-4000-8000-0000000000b2",
+        "00000000-0000-0000-0000-000000000000", "200002: an id is all zeros")]
+    [InlineData("00000000-0000-4000-8000-0000000000a1",
+        "00000000-0000-0000-0000-000000000000", "200001: an id is all zeros")]
+    [InlineData("member@example.com",
+        "@example.com", "'@example.com' is not an email address")]
+    [InlineData("member@example.com",
+        "member@", "'member@' is not an email address")]
+    [InlineData("member@example.com",
+        "member@@example.com", "'member@@example.com' is not an email address")]
+    [InlineData("member@example.com",
+        "mem ber@example.com", "'mem ber@example.com' is not an email address")]
+    [InlineData("member@example.com",
+        " member@example.com", "' member@example.com' is not an email address")]
+    [InlineData("00000000-0000-4000-8000-0000000000b2",
+        "not-a-guid", "userId")]
+    [InlineData("\"200002\"",
+        "200002", "referenceNumber")]
+    [InlineData("\"200002\"",
+        "\"\"", "'' is not 6 digits")]
+    [InlineData("\"200002\"",
+        "\"٢٠٠٠٠٢\"", "is not 6 digits")]
+    [InlineData("\"memberOfComplianceScheme\": null\n",
+        "\"memberOfComplianceScheme\": { \"complianceSchemeId\": \"00000000-0000-4000-8000-0000000000a1\", \"name\": \"Scheme\", \"operatorOrganisationId\": \"00000000-0000-4000-8000-000000000001\", \"operatorName\": \"Operator\" }\n", "200001: an operator can't be a member of a scheme")]
+    [InlineData("\"complianceSchemeId\": \"00000000-0000-4000-8000-0000000000a1\",\n",
+        "\"complianceSchemeId\": \"00000000-0000-4000-8000-0000000000a9\",\n", "200002: memberOfComplianceScheme doesn't match")]
+    [InlineData("\"nation\": \"Northern Ireland\" }",
+        "\"nation\": \"Northern Ireland\" }, { \"complianceSchemeId\": \"00000000-0000-4000-8000-0000000000a1\", \"name\": \"Second\", \"nation\": \"Wales\" }", "more than one compliance scheme has the id")]
+    [InlineData("\"Scotland\"",
+        "\"scotland\"", "200002: the nation 'scotland'")]
     public void AMistakeInTheFile_IsRejectedWithWhatIsWrong(string from, string to, string message)
     {
         Assert.Contains(from, Valid);
 
-        var exception = Assert.Throws<InvalidOperationException>(() => OrganisationsCatalogue.Parse(Valid.Replace(from, to)));
+        var exception = Assert.Throws<OrganisationsFileException>(() => OrganisationsCatalogue.Parse(Valid.Replace(from, to)));
 
         Assert.StartsWith(OrganisationsCatalogue.FilePath, exception.Message);
         Assert.Contains(message, exception.Message);
     }
 
+    [Fact]
+    public void AnEmptyFile_IsAllowedAndFindsNothing()
+    {
+        var catalogue = OrganisationsCatalogue.Parse("[]");
+
+        Assert.Null(catalogue.Find("200001"));
+        Assert.Null(catalogue.FindUser("operator@example.com"));
+    }
+
     [Theory]
+    [InlineData(null)]
+    [InlineData("[")]
+    public void AFileThatCannotBeUsed_ExitsTheStubWithAnErrorCode(string? json)
+    {
+        // Not left to an unhandled exception: as a container's main process, .NET then spins and never exits.
+        var contentRoot = Directory.CreateTempSubdirectory("organisations-");
+        try
+        {
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), Path.Combine(contentRoot.FullName, "appsettings.json"));
+            if (json is not null)
+            {
+                var file = Path.Combine(contentRoot.FullName, OrganisationsCatalogue.FilePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllText(file, json);
+            }
+
+            var exitCode = typeof(Program).Assembly.EntryPoint!.Invoke(null, [new[] { "--contentRoot", contentRoot.FullName }]);
+
+            Assert.Equal(1, exitCode);
+        }
+        finally
+        {
+            contentRoot.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
     [InlineData("null")]
     [InlineData("[null]")]
     [InlineData("{}")]
     [InlineData("not json")]
     public void AFileThatIsNotAListOfOrganisations_IsRejected(string json)
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => OrganisationsCatalogue.Parse(json));
+        var exception = Assert.Throws<OrganisationsFileException>(() => OrganisationsCatalogue.Parse(json));
 
         Assert.StartsWith(OrganisationsCatalogue.FilePath, exception.Message);
     }

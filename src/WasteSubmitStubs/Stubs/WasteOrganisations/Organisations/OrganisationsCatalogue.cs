@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using WasteSubmitStubs.Stubs.AzureAdB2c;
 
 namespace WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
@@ -9,7 +10,7 @@ namespace WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 /// number, and the Azure AD B2C stub by email address, so the token and the lookup always agree. Testers add
 /// organisations by editing the file, so a mistake in it stops the stub with a message saying what to fix.
 /// </summary>
-public sealed class OrganisationsCatalogue
+public sealed partial class OrganisationsCatalogue
 {
     /// <summary>Where the file is, below the app's content root.</summary>
     public const string FilePath = "Stubs/WasteOrganisations/organisations.json";
@@ -19,7 +20,8 @@ public sealed class OrganisationsCatalogue
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        RespectNullableAnnotations = true
+        RespectNullableAnnotations = true,
+        AllowDuplicateProperties = false
     };
 
     private readonly Dictionary<string, Organisation> _byReferenceNumber = new(StringComparer.Ordinal);
@@ -35,7 +37,7 @@ public sealed class OrganisationsCatalogue
                 $"more than one organisation has the reference number {organisation.ReferenceNumber}");
             foreach (var (email, userId) in organisation.TestUsers.Select(user => (user.Email, user.UserId)))
             {
-                Require(email.Contains('@') && email == email.Trim(), $"{organisation.ReferenceNumber}: '{email}' is not an email address");
+                Require(EmailAddress().IsMatch(email), $"{organisation.ReferenceNumber}: '{email}' is not an email address");
                 Require(B2cScenarios.FromEmail(email).Email == email,
                     $"{organisation.ReferenceNumber}: '{email}' ends in a scenario tag, which sign-in removes, so list it without the tag");
                 Require(_userByEmail.TryAdd(email, new SignedInUser(userId, organisation.ReferenceNumber)),
@@ -60,6 +62,19 @@ public sealed class OrganisationsCatalogue
     /// <summary>The test user with an email address, or null if it isn't in the file.</summary>
     public SignedInUser? FindUser(string email) => _userByEmail.GetValueOrDefault(email);
 
+    /// <exception cref="OrganisationsFileException">The file can't be read, or has a mistake in it.</exception>
+    public static OrganisationsCatalogue Load(string contentRoot)
+    {
+        try
+        {
+            return Parse(File.ReadAllText(Path.Combine(contentRoot, FilePath)));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new OrganisationsFileException($"{FilePath}: {exception.Message}", exception);
+        }
+    }
+
     public static OrganisationsCatalogue Parse(string json)
     {
         List<TestOrganisation>? organisations;
@@ -69,7 +84,7 @@ public sealed class OrganisationsCatalogue
         }
         catch (JsonException exception)
         {
-            throw new InvalidOperationException($"{FilePath}: {exception.Message}", exception);
+            throw new OrganisationsFileException($"{FilePath}: {exception.Message}", exception);
         }
 
         Require(organisations is not null && !organisations.Contains(null!), "expected a list of organisations");
@@ -81,6 +96,14 @@ public sealed class OrganisationsCatalogue
         var referenceNumber = organisation.ReferenceNumber;
         Require(referenceNumber.Length == 6 && referenceNumber.All(char.IsAsciiDigit),
             $"the reference number '{referenceNumber}' is not 6 digits");
+        Require(!organisation.TestUsers.Contains(null!), $"{referenceNumber}: testUsers has an empty entry");
+        Require(!organisation.ComplianceSchemes.Contains(null!), $"{referenceNumber}: complianceSchemes has an empty entry");
+        Require(!string.IsNullOrWhiteSpace(organisation.Name), $"{referenceNumber}: the organisation has no name");
+        Require(organisation.ComplianceSchemes.All(scheme => !string.IsNullOrWhiteSpace(scheme.Name)),
+            $"{referenceNumber}: a compliance scheme has no name");
+        Require(!organisation.ComplianceSchemes.Select(scheme => scheme.ComplianceSchemeId)
+                .Concat(organisation.TestUsers.Select(user => user.UserId)).Append(organisation.OrganisationId).Contains(Guid.Empty),
+            $"{referenceNumber}: an id is all zeros");
         foreach (var nation in organisation.ComplianceSchemes.Select(scheme => scheme.Nation).Prepend(organisation.Nation))
         {
             Require(Nations.Contains(nation), $"{referenceNumber}: the nation '{nation}' is not one of {string.Join(", ", Nations)}");
@@ -105,6 +128,9 @@ public sealed class OrganisationsCatalogue
             $"{member.ReferenceNumber}: memberOfComplianceScheme doesn't match the ids and names of a scheme and its operator in this file");
     }
 
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\z")]
+    private static partial Regex EmailAddress();
+
     private static void RequireUnique(IEnumerable<Guid> ids, string what)
     {
         var seen = new HashSet<Guid>();
@@ -118,10 +144,13 @@ public sealed class OrganisationsCatalogue
     {
         if (!valid)
         {
-            throw new InvalidOperationException($"{FilePath}: {problem}.");
+            throw new OrganisationsFileException($"{FilePath}: {problem}.");
         }
     }
 }
+
+/// <summary><c>organisations.json</c> can't be used. The message says what to fix.</summary>
+public sealed class OrganisationsFileException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>What the Azure AD B2C stub puts in a test user's token.</summary>
 public sealed record SignedInUser(Guid UserId, string OrganisationReferenceNumber);

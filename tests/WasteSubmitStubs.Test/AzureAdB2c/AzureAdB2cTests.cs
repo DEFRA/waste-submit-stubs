@@ -317,6 +317,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
     [InlineData("test.account1+dev9+1784615966009+09640-DONT_USE@example.com", "110000", "94bfd894-8f64-4f8d-9975-259d08786c2b")]
     [InlineData("test.account1+dev9+1782714726947+48306-DONT_USE@example.com", "110002", "972111c5-42d1-4aaa-a076-bd61098a75c7")]
     [InlineData("Test+DirectProducer@EE.com", "165282", "79d0deab-c22d-4c30-8082-508ff8dc1bd7")]
+    [InlineData("  test+directproducer@ee.com ", "165282", "79d0deab-c22d-4c30-8082-508ff8dc1bd7")]
     [InlineData("test+directproducer+success@ee.com", "165282", "79d0deab-c22d-4c30-8082-508ff8dc1bd7")]
     public async Task ATestOrganisationsEmail_GivesATokenWithItsReferenceNumberAndUserId(string email, string referenceNumber, string userId)
     {
@@ -330,11 +331,63 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
     [Theory]
     [InlineData("tester@example.com")]
     [InlineData("test+directproducer+other@ee.com")]
+    [InlineData("test@ee.com")]
+    [InlineData("test+success@ee.com")]
+    [InlineData("test+directproducer@ee.com.example.com")]
     public async Task AnyOtherEmail_GivesATokenWithNoReferenceNumber(string email)
     {
         var claims = Claims((await SignInForTokens(email)).GetProperty("id_token").GetString()!);
 
         Assert.False(claims.TryGetProperty("orgId", out _));
+        Assert.NotEqual("79d0deab-c22d-4c30-8082-508ff8dc1bd7", claims.GetProperty("sub").GetString());
+        Assert.Equal(claims.GetProperty("sub").GetString(), claims.GetProperty("oid").GetString());
+    }
+
+    [Fact]
+    public async Task ATestOrganisationsAccessToken_HasTheReferenceNumberAndUserIdToo()
+    {
+        var client = NoRedirects(factory);
+        var code = await SignInForCode(client, "test+directproducer@ee.com", scope: $"openid {ClientId}");
+
+        using var response = await client.PostAsync(Authority + "/oauth2/v2.0/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = RedirectUri,
+            ["client_id"] = ClientId,
+            ["client_secret"] = Secret
+        }), Token);
+
+        var claims = Claims((await Json(response)).GetProperty("access_token").GetString()!);
+        Assert.Equal("165282", claims.GetProperty("orgId").GetString());
+        Assert.Equal("79d0deab-c22d-4c30-8082-508ff8dc1bd7", claims.GetProperty("sub").GetString());
+    }
+
+    [Fact]
+    public async Task ATestOrganisationsEmail_StillGivesTheScenarioAsked()
+    {
+        var claims = Claims((await SignInForTokens("test+directproducer+id-token-no-sub@ee.com")).GetProperty("id_token").GetString()!);
+
+        Assert.False(claims.TryGetProperty("sub", out _));
+        Assert.Equal("165282", claims.GetProperty("orgId").GetString());
+    }
+
+    [Fact]
+    public async Task AutoSignIn_AsATestOrganisationsEmail_GivesItsReferenceNumber()
+    {
+        var client = NoRedirects(With(("AzureAdB2c:AutoSignInEmail", "test+directproducer@ee.com")));
+        using var redirect = await client.GetAsync(AuthorizeUrl(), Token);
+
+        using var response = await client.PostAsync(Authority + "/oauth2/v2.0/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = RedirectQuery(redirect)["code"],
+            ["redirect_uri"] = RedirectUri,
+            ["client_id"] = ClientId,
+            ["client_secret"] = Secret
+        }), Token);
+
+        Assert.Equal("165282", Claims((await Json(response)).GetProperty("id_token").GetString()!).GetProperty("orgId").GetString());
     }
 
     [Fact]
