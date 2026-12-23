@@ -15,7 +15,8 @@ public static class WasteOrganisationsEndpoints
 
     public static IServiceCollection AddWasteOrganisationsStub(this IServiceCollection services)
     {
-        services.AddSingleton(provider => OrganisationsCatalogue.Load(provider.GetRequiredService<IHostEnvironment>().ContentRootPath));
+        services.AddSingleton(provider => OrganisationsCatalogue.Parse(File.ReadAllText(
+            Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, OrganisationsCatalogue.FilePath))));
         services.AddSingleton<IStubInfo, WasteOrganisationsInfo>();
         return services;
     }
@@ -29,6 +30,19 @@ public static class WasteOrganisationsEndpoints
         group.MapOrganisationByReferenceNumber();
         group.MapNotStubbed(Service);
 
+        // Test data discovery for the journey and perf suites: every organisation, and who signs in to it.
+        app.MapGet($"/admin/datasets/{Service}/organisations", (OrganisationsCatalogue organisations) => Results.Ok(new
+        {
+            service = Service,
+            route = OrganisationByReferenceNumber.Route,
+            organisations = organisations.All.Select(organisation => new
+            {
+                referenceNumber = organisation.ReferenceNumber,
+                name = organisation.Name,
+                testUsers = organisation.TestUsers
+            })
+        }));
+
         return app;
     }
 
@@ -39,12 +53,7 @@ public static class WasteOrganisationsEndpoints
         public object Describe() => new
         {
             routes = new[] { OrganisationByReferenceNumber.Route },
-            organisations = organisations.All.Select(organisation => new
-            {
-                referenceNumber = organisation.ReferenceNumber,
-                name = organisation.Name,
-                testUsers = organisation.TestUsers
-            })
+            organisations = organisations.All.Count
         };
     }
 }

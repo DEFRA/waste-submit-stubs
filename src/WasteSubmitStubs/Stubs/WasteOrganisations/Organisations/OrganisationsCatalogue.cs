@@ -17,7 +17,7 @@ public sealed partial class OrganisationsCatalogue
 
     private static readonly string[] Nations = ["England", "Scotland", "Wales", "Northern Ireland"];
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
@@ -62,29 +62,16 @@ public sealed partial class OrganisationsCatalogue
     /// <summary>The test user with an email address, or null if it isn't in the file.</summary>
     public SignedInUser? FindUser(string email) => _userByEmail.GetValueOrDefault(email);
 
-    /// <exception cref="OrganisationsFileException">The file can't be read, or has a mistake in it.</exception>
-    public static OrganisationsCatalogue Load(string contentRoot)
-    {
-        try
-        {
-            return Parse(File.ReadAllText(Path.Combine(contentRoot, FilePath)));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new OrganisationsFileException($"{FilePath}: {exception.Message}", exception);
-        }
-    }
-
     public static OrganisationsCatalogue Parse(string json)
     {
         List<TestOrganisation>? organisations;
         try
         {
-            organisations = JsonSerializer.Deserialize<List<TestOrganisation>>(json, Json);
+            organisations = JsonSerializer.Deserialize<List<TestOrganisation>>(json, JsonOptions);
         }
         catch (JsonException exception)
         {
-            throw new OrganisationsFileException($"{FilePath}: {exception.Message}", exception);
+            throw new InvalidOperationException($"{FilePath}: {exception.Message}", exception);
         }
 
         Require(organisations is not null && !organisations.Contains(null!), "expected a list of organisations");
@@ -144,13 +131,10 @@ public sealed partial class OrganisationsCatalogue
     {
         if (!valid)
         {
-            throw new OrganisationsFileException($"{FilePath}: {problem}.");
+            throw new InvalidOperationException($"{FilePath}: {problem}.");
         }
     }
 }
-
-/// <summary><c>organisations.json</c> can't be used. The message says what to fix.</summary>
-public sealed class OrganisationsFileException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>What the Azure AD B2C stub puts in a test user's token.</summary>
 public sealed record SignedInUser(Guid UserId, string OrganisationReferenceNumber);

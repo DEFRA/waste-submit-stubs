@@ -115,7 +115,7 @@ public class OrganisationsCatalogueTests
     {
         Assert.Contains(from, Valid);
 
-        var exception = Assert.Throws<OrganisationsFileException>(() => OrganisationsCatalogue.Parse(Valid.Replace(from, to)));
+        var exception = Assert.Throws<InvalidOperationException>(() => OrganisationsCatalogue.Parse(Valid.Replace(from, to)));
 
         Assert.StartsWith(OrganisationsCatalogue.FilePath, exception.Message);
         Assert.Contains(message, exception.Message);
@@ -131,33 +131,6 @@ public class OrganisationsCatalogueTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("[")]
-    public void AFileThatCannotBeUsed_ExitsTheStubWithAnErrorCode(string? json)
-    {
-        // Not left to an unhandled exception: as a container's main process, .NET then spins and never exits.
-        var contentRoot = Directory.CreateTempSubdirectory("organisations-");
-        try
-        {
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), Path.Combine(contentRoot.FullName, "appsettings.json"));
-            if (json is not null)
-            {
-                var file = Path.Combine(contentRoot.FullName, OrganisationsCatalogue.FilePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                File.WriteAllText(file, json);
-            }
-
-            var exitCode = typeof(Program).Assembly.EntryPoint!.Invoke(null, [new[] { "--contentRoot", contentRoot.FullName }]);
-
-            Assert.Equal(1, exitCode);
-        }
-        finally
-        {
-            contentRoot.Delete(recursive: true);
-        }
-    }
-
-    [Theory]
     [InlineData("")]
     [InlineData("null")]
     [InlineData("[null]")]
@@ -165,7 +138,7 @@ public class OrganisationsCatalogueTests
     [InlineData("not json")]
     public void AFileThatIsNotAListOfOrganisations_IsRejected(string json)
     {
-        var exception = Assert.Throws<OrganisationsFileException>(() => OrganisationsCatalogue.Parse(json));
+        var exception = Assert.Throws<InvalidOperationException>(() => OrganisationsCatalogue.Parse(json));
 
         Assert.StartsWith(OrganisationsCatalogue.FilePath, exception.Message);
     }

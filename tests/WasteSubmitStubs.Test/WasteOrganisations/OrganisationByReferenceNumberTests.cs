@@ -7,6 +7,7 @@ namespace WasteSubmitStubs.Test.WasteOrganisations;
 public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string Route = "/waste-organisations/organisations/";
+    private const string Datasets = "/admin/datasets/waste-organisations/organisations";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -133,8 +134,7 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     {
         string[] fields = ["organisationId", "name", "referenceNumber", "nation", "operatesComplianceSchemes", "complianceSchemes",
             "memberOfComplianceScheme"];
-        var info = await GetJson("/admin/info");
-        var organisations = info.GetProperty("stubs").GetProperty("waste-organisations").GetProperty("organisations");
+        var organisations = (await GetJson(Datasets)).GetProperty("organisations");
 
         foreach (var number in organisations.EnumerateArray().Select(o => o.GetProperty("referenceNumber").GetString()))
         {
@@ -148,15 +148,22 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     }
 
     [Fact]
-    public async Task AdminInfo_ListsTheTestOrganisationsAndTheirUsers()
+    public async Task Datasets_ListsTheTestOrganisationsAndTheirUsers()
     {
-        var info = await GetJson("/admin/info");
-
-        var organisations = info.GetProperty("stubs").GetProperty("waste-organisations").GetProperty("organisations")
-            .EnumerateArray().ToList();
+        var organisations = (await GetJson(Datasets)).GetProperty("organisations").EnumerateArray().ToList();
 
         Assert.Equal(["165282", "110000", "110002", "147521", "149991", "149992", "346546", "317348", "317349"],
             organisations.Select(o => o.GetProperty("referenceNumber").GetString()!));
         Assert.Equal("test+directproducer@ee.com", organisations[0].GetProperty("testUsers")[0].GetProperty("email").GetString());
+        Assert.Empty(organisations[3].GetProperty("testUsers").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Info_ReportsTheRouteAndHowManyOrganisations()
+    {
+        var stub = (await GetJson("/admin/info")).GetProperty("stubs").GetProperty("waste-organisations");
+
+        Assert.Equal("/organisations/{referenceNumber}", stub.GetProperty("routes")[0].GetString());
+        Assert.Equal(9, stub.GetProperty("organisations").GetInt32());
     }
 }

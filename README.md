@@ -96,7 +96,7 @@ frontend on the host (`npm run dev`) or give the stub a hostname both can reach.
 The sign-in page has an **Email address** field, a **Password** field and a **Sign in** button, the labels
 waste-submit-journey-tests fills in on B2C's page, so the journey tests sign in through the stub unchanged. Any email
 address and password sign in. The user's `sub` is a name-based UUID of the address, so the same address is the same
-user on every replica.
+user on every replica. A [test organisation's user](#the-users-organisation) has a fixed `sub` instead.
 
 To get an error, tag the email address with the scenario: `tester+server-error@example.com`. The tag is left out of
 the user's address. A manual tester can pick the scenario from the page's list instead, which wins over the tag.
@@ -294,6 +294,7 @@ Read-only, with synthetic data and settings only.
 | `GET /admin/info` | The stub's version (`SERVICE_VERSION`), and each stub's routes, years, dataset profiles, sizes and latency settings, for a perf run's evidence |
 | `GET /admin/datasets/epr-common-data-api/approved-submissions/{year}` | That year's profile, row count, response size in bytes, `submitterIds`, and each submitter's type, producer count and row count, so the perf suite can discover its test data |
 | `GET /admin/datasets/azure-ad-b2c/scenarios` | Every B2C scenario, its response and an email address that triggers it |
+| `GET /admin/datasets/waste-organisations/organisations` | Every test organisation, and the users the B2C stub signs in to it |
 | `GET /health` | The CDP health check |
 
 ## Run it

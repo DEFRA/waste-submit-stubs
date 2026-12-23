@@ -10,6 +10,10 @@ namespace WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 /// <list type="bullet">
 /// <item>Fields: SUB-497, and endpoint A of "Packaging submissions in CDP: data needed from waste organisations"
 /// (draft, 18 December 2026).</item>
+/// <item>What the real service has today: DEFRA/waste-organisations, <c>src/Api/Endpoints/Organisations/</c>, <c>main</c>
+/// at <c>175bcae</c>.</item>
+/// <item>Local organisations and users: epr-local-environment,
+/// <c>compose/epr-backend-account-microservice-migrations/seed.sql</c> and <c>mocks/B2CMock/users.json</c>.</item>
 /// <item>Sample: <c>samples/waste-organisations/organisation-by-reference-number.md</c>.</item>
 /// </list>
 /// </remarks>
