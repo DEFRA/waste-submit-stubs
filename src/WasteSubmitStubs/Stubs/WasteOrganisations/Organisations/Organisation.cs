@@ -7,8 +7,8 @@ public record Organisation
 
     public required string Name { get; init; }
 
-    /// <summary>6 digits, and the key the lookup is by.</summary>
-    public required string ReferenceNumber { get; init; }
+    /// <summary>The organisation's number in each service. The lookup is by the <c>rpd</c> one.</summary>
+    public required IReadOnlyList<ServiceReferenceNumber> ReferenceNumbers { get; init; }
 
     /// <summary>England, Scotland, Wales or Northern Ireland.</summary>
     public required string Nation { get; init; }
@@ -20,6 +20,18 @@ public record Organisation
 
     /// <summary>The scheme a producer has joined, or null.</summary>
     public required JoinedComplianceScheme? MemberOfComplianceScheme { get; init; }
+}
+
+/// <summary>A reference number, and the service it applies to.</summary>
+public sealed record ServiceReferenceNumber
+{
+    /// <summary>Report Packaging Data, the service Submit Data belongs to.</summary>
+    public const string Rpd = "rpd";
+
+    public required string Service { get; init; }
+
+    /// <summary>6 digits for <see cref="Rpd"/>.</summary>
+    public required string ReferenceNumber { get; init; }
 }
 
 public sealed record ComplianceScheme
@@ -56,7 +68,7 @@ public sealed record TestOrganisation : Organisation
     {
         OrganisationId = OrganisationId,
         Name = Name,
-        ReferenceNumber = ReferenceNumber,
+        ReferenceNumbers = ReferenceNumbers,
         Nation = Nation,
         OperatesComplianceSchemes = OperatesComplianceSchemes,
         ComplianceSchemes = ComplianceSchemes,

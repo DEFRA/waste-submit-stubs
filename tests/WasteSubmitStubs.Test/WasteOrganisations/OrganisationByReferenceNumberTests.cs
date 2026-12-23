@@ -1,18 +1,22 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 
 namespace WasteSubmitStubs.Test.WasteOrganisations;
 
 public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string Route = "/waste-organisations/organisations/";
-    private const string Datasets = "/admin/datasets/waste-organisations/organisations";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private async Task<JsonElement> GetJson(string path) =>
         JsonSerializer.Deserialize<JsonElement>(await factory.CreateClient().GetStringAsync(path, Token));
+
+    private IEnumerable<string> ReferenceNumbersInTheFile() =>
+        factory.Services.GetRequiredService<OrganisationsCatalogue>().All.Select(organisation => organisation.ReferenceNumbers[0].ReferenceNumber);
 
     [Theory]
     [InlineData("165282", "e2316c5e-d434-41da-8274-494dc0762d20")]
@@ -23,7 +27,9 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
         var organisation = await GetJson(Route + referenceNumber);
 
         Assert.Equal(organisationId, organisation.GetProperty("organisationId").GetString());
-        Assert.Equal(referenceNumber, organisation.GetProperty("referenceNumber").GetString());
+        var number = Assert.Single(organisation.GetProperty("referenceNumbers").EnumerateArray());
+        Assert.Equal("rpd", number.GetProperty("service").GetString());
+        Assert.Equal(referenceNumber, number.GetProperty("referenceNumber").GetString());
         Assert.Equal("England", organisation.GetProperty("nation").GetString());
         Assert.False(string.IsNullOrEmpty(organisation.GetProperty("name").GetString()));
         Assert.False(organisation.GetProperty("operatesComplianceSchemes").GetBoolean());
@@ -38,7 +44,9 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
             {
               "organisationId": "0bb650b9-125e-4d64-b1d0-06b9e167b2d4",
               "name": "Northbridge Compliance Solutions Ltd",
-              "referenceNumber": "110000",
+              "referenceNumbers": [
+                { "service": "rpd", "referenceNumber": "110000" }
+              ],
               "nation": "England",
               "operatesComplianceSchemes": true,
               "complianceSchemes": [
@@ -132,11 +140,10 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     [Fact]
     public async Task EveryOrganisationInTheFile_IsReturnedAsJsonInCamelCase()
     {
-        string[] fields = ["organisationId", "name", "referenceNumber", "nation", "operatesComplianceSchemes", "complianceSchemes",
+        string[] fields = ["organisationId", "name", "referenceNumbers", "nation", "operatesComplianceSchemes", "complianceSchemes",
             "memberOfComplianceScheme"];
-        var organisations = (await GetJson(Datasets)).GetProperty("organisations");
 
-        foreach (var number in organisations.EnumerateArray().Select(o => o.GetProperty("referenceNumber").GetString()))
+        foreach (var number in ReferenceNumbersInTheFile())
         {
             using var response = await factory.CreateClient().GetAsync(Route + number, Token);
             var body = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
@@ -148,15 +155,8 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     }
 
     [Fact]
-    public async Task Datasets_ListsTheTestOrganisationsAndTheirUsers()
-    {
-        var organisations = (await GetJson(Datasets)).GetProperty("organisations").EnumerateArray().ToList();
-
-        Assert.Equal(["165282", "110000", "110002", "147521", "149991", "149992", "346546", "317348", "317349"],
-            organisations.Select(o => o.GetProperty("referenceNumber").GetString()!));
-        Assert.Equal("test+directproducer@ee.com", organisations[0].GetProperty("testUsers")[0].GetProperty("email").GetString());
-        Assert.Empty(organisations[3].GetProperty("testUsers").EnumerateArray());
-    }
+    public void TheFile_HasTheOrganisationsInTheReadme() =>
+        Assert.Equal(["165282", "110000", "110002", "147521", "149991", "149992", "346546", "317348", "317349"], ReferenceNumbersInTheFile());
 
     [Fact]
     public async Task Info_ReportsTheRouteAndHowManyOrganisations()

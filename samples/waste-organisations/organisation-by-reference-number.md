@@ -10,6 +10,7 @@ fields are the ones Submit Data has asked for; Waste Organisations decides the p
 | What | Where | Version |
 | --- | --- | --- |
 | Fields | SUB-497 | 22 December 2026 |
+| `referenceNumbers` | The Manage Account team's shape, in a comment on SUB-497 | 23 December 2026 |
 | Example organisations and users | epr-local-environment `compose/epr-backend-account-microservice-migrations/seed.sql`, `mocks/B2CMock/users.json` | `main`, 23 December 2026 |
 | What each field is for | "Packaging submissions in CDP: data needed from waste organisations", endpoint A, attached to SUB-497 | Draft, 18 December 2026 |
 | What the real service has today | DEFRA/waste-organisations `src/Api/Endpoints/Organisations/` | `main` at `175bcae` |
@@ -34,7 +35,12 @@ An operator:
 {
   "organisationId": "0bb650b9-125e-4d64-b1d0-06b9e167b2d4",
   "name": "Northbridge Compliance Solutions Ltd",
-  "referenceNumber": "110000",
+  "referenceNumbers": [
+    {
+      "service": "rpd",
+      "referenceNumber": "110000"
+    }
+  ],
   "nation": "England",
   "operatesComplianceSchemes": true,
   "complianceSchemes": [
@@ -66,5 +72,9 @@ has the scheme and its operator:
   }
 }
 ```
+
+`referenceNumbers` has one entry, for `rpd` (Report Packaging Data), and the lookup is by that number. The case of `rpd`
+may change: the real service is moving to `RPD` for subsidiaries and compliance schemes (its spec 0017). The entries in
+`complianceSchemes` are expected to get a `service` too, once the Manage Account team has decided how.
 
 `nation` is `England`, `Scotland`, `Wales` or `Northern Ireland`.

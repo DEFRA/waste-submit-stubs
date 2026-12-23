@@ -245,6 +245,9 @@ Gives the organisation the signed-in user acts for, until the real waste-organis
 number. **The route, the field names and the token's `orgId` claim are provisional**, and the stub is thrown away when
 Submit Data integrates with the real service. No credentials are checked.
 
+An organisation's `referenceNumbers` say which service each number applies to. Every one here has a single number, for
+`rpd` (Report Packaging Data), and the lookup is by that number.
+
 | Route | Status |
 | --- | --- |
 | `GET /organisations/{referenceNumber}` | Stubbed: the organisation, with the compliance schemes it operates or the one it has joined. `404` for any reference number not in the file |
@@ -294,7 +297,6 @@ Read-only, with synthetic data and settings only.
 | `GET /admin/info` | The stub's version (`SERVICE_VERSION`), and each stub's routes, years, dataset profiles, sizes and latency settings, for a perf run's evidence |
 | `GET /admin/datasets/epr-common-data-api/approved-submissions/{year}` | That year's profile, row count, response size in bytes, `submitterIds`, and each submitter's type, producer count and row count, so the perf suite can discover its test data |
 | `GET /admin/datasets/azure-ad-b2c/scenarios` | Every B2C scenario, its response and an email address that triggers it |
-| `GET /admin/datasets/waste-organisations/organisations` | Every test organisation, and the users the B2C stub signs in to it |
 | `GET /health` | The CDP health check |
 
 ## Run it

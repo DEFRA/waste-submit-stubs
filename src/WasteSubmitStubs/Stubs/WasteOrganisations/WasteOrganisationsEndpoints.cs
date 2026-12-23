@@ -30,19 +30,6 @@ public static class WasteOrganisationsEndpoints
         group.MapOrganisationByReferenceNumber();
         group.MapNotStubbed(Service);
 
-        // Test data discovery for the journey and perf suites: every organisation, and who signs in to it.
-        app.MapGet($"/admin/datasets/{Service}/organisations", (OrganisationsCatalogue organisations) => Results.Ok(new
-        {
-            service = Service,
-            route = OrganisationByReferenceNumber.Route,
-            organisations = organisations.All.Select(organisation => new
-            {
-                referenceNumber = organisation.ReferenceNumber,
-                name = organisation.Name,
-                testUsers = organisation.TestUsers
-            })
-        }));
-
         return app;
     }
 

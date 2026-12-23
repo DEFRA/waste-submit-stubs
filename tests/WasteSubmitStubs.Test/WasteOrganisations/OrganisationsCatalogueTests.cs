@@ -11,7 +11,9 @@ public class OrganisationsCatalogueTests
             "testUsers": [{ "email": "operator@example.com", "userId": "00000000-0000-4000-8000-0000000000b1" }],
             "organisationId": "00000000-0000-4000-8000-000000000001",
             "name": "Operator",
-            "referenceNumber": "200001",
+            "referenceNumbers": [
+              { "service": "rpd", "referenceNumber": "200001" }
+            ],
             "nation": "Wales",
             "operatesComplianceSchemes": true,
             "complianceSchemes": [
@@ -23,7 +25,9 @@ public class OrganisationsCatalogueTests
             "testUsers": [{ "email": "member@example.com", "userId": "00000000-0000-4000-8000-0000000000b2" }],
             "organisationId": "00000000-0000-4000-8000-000000000002",
             "name": "Member",
-            "referenceNumber": "200002",
+            "referenceNumbers": [
+              { "service": "rpd", "referenceNumber": "200002" }
+            ],
             "nation": "Scotland",
             "operatesComplianceSchemes": false,
             "complianceSchemes": [],
@@ -111,6 +115,22 @@ public class OrganisationsCatalogueTests
         "\"nation\": \"Northern Ireland\" }, { \"complianceSchemeId\": \"00000000-0000-4000-8000-0000000000a1\", \"name\": \"Second\", \"nation\": \"Wales\" }", "more than one compliance scheme has the id")]
     [InlineData("\"Scotland\"",
         "\"scotland\"", "200002: the nation 'scotland'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "", "'Member': referenceNumbers must have one entry, with the service 'rpd'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "null", "'Member': referenceNumbers must have one entry, with the service 'rpd'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "{ \"service\": \"RPD\", \"referenceNumber\": \"200002\" }", "'Member': referenceNumbers must have one entry, with the service 'rpd'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "{ \"service\": \"other\", \"referenceNumber\": \"200002\" }", "'Member': referenceNumbers must have one entry, with the service 'rpd'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }, { \"service\": \"rpd\", \"referenceNumber\": \"200003\" }", "'Member': referenceNumbers must have one entry, with the service 'rpd'")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "{ \"referenceNumber\": \"200002\" }", "service")]
+    [InlineData("{ \"service\": \"rpd\", \"referenceNumber\": \"200002\" }",
+        "{ \"service\": \"rpd\", \"referenceNumber\": null }", "referenceNumber")]
+    [InlineData("\"name\": \"Member\"",
+        "\"name\": \"Member\", \"referenceNumber\": \"200002\"", "referenceNumber")]
     public void AMistakeInTheFile_IsRejectedWithWhatIsWrong(string from, string to, string message)
     {
         Assert.Contains(from, Valid);

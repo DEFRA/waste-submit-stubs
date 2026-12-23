@@ -33,14 +33,15 @@ public sealed partial class OrganisationsCatalogue
         foreach (var organisation in organisations)
         {
             Check(organisation);
-            Require(_byReferenceNumber.TryAdd(organisation.ReferenceNumber, organisation.WithoutTestUsers()),
-                $"more than one organisation has the reference number {organisation.ReferenceNumber}");
+            var referenceNumber = RpdReferenceNumber(organisation);
+            Require(_byReferenceNumber.TryAdd(referenceNumber, organisation.WithoutTestUsers()),
+                $"more than one organisation has the reference number {referenceNumber}");
             foreach (var (email, userId) in organisation.TestUsers.Select(user => (user.Email, user.UserId)))
             {
-                Require(EmailAddress().IsMatch(email), $"{organisation.ReferenceNumber}: '{email}' is not an email address");
+                Require(EmailAddress().IsMatch(email), $"{referenceNumber}: '{email}' is not an email address");
                 Require(B2cScenarios.FromEmail(email).Email == email,
-                    $"{organisation.ReferenceNumber}: '{email}' ends in a scenario tag, which sign-in removes, so list it without the tag");
-                Require(_userByEmail.TryAdd(email, new SignedInUser(userId, organisation.ReferenceNumber)),
+                    $"{referenceNumber}: '{email}' ends in a scenario tag, which sign-in removes, so list it without the tag");
+                Require(_userByEmail.TryAdd(email, new SignedInUser(userId, referenceNumber)),
                     $"the test email {email} is listed more than once");
             }
         }
@@ -57,6 +58,7 @@ public sealed partial class OrganisationsCatalogue
 
     public IReadOnlyList<TestOrganisation> All { get; }
 
+    /// <summary>The organisation with an <c>rpd</c> reference number, or null if it isn't in the file.</summary>
     public Organisation? Find(string referenceNumber) => _byReferenceNumber.GetValueOrDefault(referenceNumber);
 
     /// <summary>The test user with an email address, or null if it isn't in the file.</summary>
@@ -80,7 +82,9 @@ public sealed partial class OrganisationsCatalogue
 
     private static void Check(TestOrganisation organisation)
     {
-        var referenceNumber = organisation.ReferenceNumber;
+        Require(organisation.ReferenceNumbers is [{ Service: ServiceReferenceNumber.Rpd }],
+            $"'{organisation.Name}': referenceNumbers must have one entry, with the service '{ServiceReferenceNumber.Rpd}'");
+        var referenceNumber = RpdReferenceNumber(organisation);
         Require(referenceNumber.Length == 6 && referenceNumber.All(char.IsAsciiDigit),
             $"the reference number '{referenceNumber}' is not 6 digits");
         Require(!organisation.TestUsers.Contains(null!), $"{referenceNumber}: testUsers has an empty entry");
@@ -102,6 +106,9 @@ public sealed partial class OrganisationsCatalogue
             $"{referenceNumber}: an operator can't be a member of a scheme");
     }
 
+    /// <summary>The one reference number an organisation has, once it has been checked.</summary>
+    private static string RpdReferenceNumber(TestOrganisation organisation) => organisation.ReferenceNumbers[0].ReferenceNumber;
+
     private void CheckJoinedScheme(TestOrganisation member)
     {
         if (member.MemberOfComplianceScheme is not { } joined)
@@ -112,7 +119,7 @@ public sealed partial class OrganisationsCatalogue
         var schemeOperator = All.SingleOrDefault(organisation => organisation.OrganisationId == joined.OperatorOrganisationId);
         Require(schemeOperator is not null && schemeOperator.Name == joined.OperatorName &&
                 schemeOperator.ComplianceSchemes.Any(scheme => scheme.ComplianceSchemeId == joined.ComplianceSchemeId && scheme.Name == joined.Name),
-            $"{member.ReferenceNumber}: memberOfComplianceScheme doesn't match the ids and names of a scheme and its operator in this file");
+            $"{RpdReferenceNumber(member)}: memberOfComplianceScheme doesn't match the ids and names of a scheme and its operator in this file");
     }
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\z")]
