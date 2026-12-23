@@ -60,7 +60,10 @@ public sealed class B2cTokens : IDisposable
 
     public string Exponent { get; }
 
-    /// <summary>A user's object ID: the same address always gives the same ID, on every replica.</summary>
+    /// <summary>
+    /// The object ID of a user who isn't in <c>organisations.json</c>: the same address always gives the same ID, on
+    /// every replica.
+    /// </summary>
     public static Guid ObjectId(string email) =>
         DeterministicGuid.Create("azure-ad-b2c/user/" + email.Trim().ToLowerInvariant());
 

@@ -63,7 +63,7 @@ The ID token's claims, all synthetic:
   "nbf": 1795770000,
   "ver": "1.0",
   "iss": "http://localhost:8085/azure-ad-b2c/8a2f6b1e-3c4d-4e5f-9a6b-7c8d9e0f1a2b/v2.0/",
-  "sub": "<a name-based UUID of the email address>",
+  "sub": "<a test user's userId, or a name-based UUID of any other email address>",
   "aud": "3f6c2d1a-9b8e-4c7d-a6f5-e4d3c2b1a090",
   "iat": 1795770000,
   "auth_time": 1795769990,
@@ -71,11 +71,14 @@ The ID token's claims, all synthetic:
   "emails": ["tester@example.com"],
   "name": "tester",
   "tfp": "B2C_1A_EPR_SignUpSignIn",
+  "orgId": "<a test organisation's reference number, for its test users only>",
   "nonce": "<the nonce the app sent, if any>"
 }
 ```
 
 `emails`, `name` and `oid` depend on the policy's output claims; EPR's real policy may send others.
+
+`orgId` is provisional (SUB-497): B2C doesn't send an organisation's reference number yet, and its name isn't confirmed.
 
 ## Token: error
 
