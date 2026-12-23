@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using WasteSubmitStubs.Stubs.WasteOrganisations.Organisations;
 
 namespace WasteSubmitStubs.Stubs.AzureAdB2c.OAuth2;
 
@@ -25,11 +26,18 @@ public static class Token
 {
     public const string Route = "/{tenant}/{policy}/oauth2/v2.0/token";
 
+    /// <summary>
+    /// The claim with the 6-digit reference number of the user's organisation. The name is provisional: B2C doesn't
+    /// send it yet.
+    /// </summary>
+    public const string OrganisationReferenceNumberClaim = "orgId";
+
     private const int RefreshTokenLifetimeSeconds = 1209600; // 14 days, B2C's default.
 
     public static RouteGroupBuilder MapToken(this RouteGroupBuilder group)
     {
-        group.MapPost(Route, async (string tenant, string policy, HttpContext context, IOptions<AzureAdB2cOptions> options, B2cTokens tokens) =>
+        group.MapPost(Route, async (string tenant, string policy, HttpContext context, IOptions<AzureAdB2cOptions> options, B2cTokens tokens,
+            OrganisationsCatalogue organisations) =>
         {
             var settings = options.Value;
             if (!context.Request.HasFormContentType)
@@ -128,13 +136,15 @@ public static class Token
                 return Error(scenario.Status, scenario.Error, scenario.Description!);
             }
 
-            return Results.Json(Issue(grant, scenario, AzureAdB2cEndpoints.Issuer(context, settings.TenantId), settings, tokens));
+            return Results.Json(Issue(grant, scenario, AzureAdB2cEndpoints.Issuer(context, settings.TenantId), settings, tokens,
+                organisations.FindUser(grant.Email)));
         });
 
         return group;
     }
 
-    private static Dictionary<string, object> Issue(B2cGrant grant, B2cScenario scenario, string issuer, AzureAdB2cOptions settings, B2cTokens tokens)
+    private static Dictionary<string, object> Issue(B2cGrant grant, B2cScenario scenario, string issuer, AzureAdB2cOptions settings, B2cTokens tokens,
+        SignedInUser? testUser)
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var refresh = tokens.Protect(grant with { Type = B2cGrant.Refresh, IssuedAt = now });
@@ -149,14 +159,14 @@ public static class Token
 
         if (scenario.Name != "id-token-missing")
         {
-            response["id_token"] = tokens.Sign(IdTokenClaims(grant, scenario, issuer, now, settings), scenario.Name == "id-token-bad-signature");
+            response["id_token"] = tokens.Sign(IdTokenClaims(grant, scenario, issuer, now, settings, testUser), scenario.Name == "id-token-bad-signature");
             response["id_token_expires_in"] = settings.IdTokenLifetimeSeconds;
         }
 
         // B2C returns an access token only when the scope asks for one, by naming the client ID or an API's scope.
         if (grant.Scope.Split(' ').Contains(grant.ClientId, StringComparer.OrdinalIgnoreCase))
         {
-            var claims = IdTokenClaims(grant, B2cScenarios.Find(B2cScenarios.Success)!, issuer, now, settings);
+            var claims = IdTokenClaims(grant, B2cScenarios.Find(B2cScenarios.Success)!, issuer, now, settings, testUser);
             claims["scp"] = "user_impersonation";
             response["access_token"] = tokens.Sign(claims);
             response["expires_in"] = settings.IdTokenLifetimeSeconds;
@@ -165,9 +175,10 @@ public static class Token
         return response;
     }
 
-    private static Dictionary<string, object?> IdTokenClaims(B2cGrant grant, B2cScenario scenario, string issuer, long now, AzureAdB2cOptions settings)
+    private static Dictionary<string, object?> IdTokenClaims(B2cGrant grant, B2cScenario scenario, string issuer, long now, AzureAdB2cOptions settings,
+        SignedInUser? testUser)
     {
-        var objectId = B2cTokens.ObjectId(grant.Email).ToString();
+        var objectId = (testUser?.UserId ?? B2cTokens.ObjectId(grant.Email)).ToString();
         var expires = scenario.Name == "id-token-expired" ? now - 3600 : now + settings.IdTokenLifetimeSeconds;
         var claims = new Dictionary<string, object?>
         {
@@ -192,6 +203,11 @@ public static class Token
         if (grant.Nonce is not null)
         {
             claims["nonce"] = grant.Nonce;
+        }
+
+        if (testUser is not null)
+        {
+            claims[OrganisationReferenceNumberClaim] = testUser.OrganisationReferenceNumber;
         }
 
         if (scenario.Name == "id-token-no-sub")
