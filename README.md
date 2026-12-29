@@ -96,7 +96,7 @@ frontend on the host (`npm run dev`) or give the stub a hostname both can reach.
 The sign-in page has an **Email address** field, a **Password** field and a **Sign in** button, the labels
 waste-submit-journey-tests fills in on B2C's page, so the journey tests sign in through the stub unchanged. Any email
 address and password sign in. The user's `sub` is a name-based UUID of the address, so the same address is the same
-user on every replica.
+user on every replica. A [test organisation's user](#the-users-organisation) has a fixed `sub` instead.
 
 To get an error, tag the email address with the scenario: `tester+server-error@example.com`. The tag is left out of
 the user's address. A manual tester can pick the scenario from the page's list instead, which wins over the tag.
@@ -143,6 +143,13 @@ The stub also checks what B2C checks, whatever the scenario:
 The codes and messages are from Microsoft's B2C error codes page. Where Microsoft doesn't say which `error` value or
 HTTP status goes with a code, the stub's choice is inferred; see
 [samples/azure-ad-b2c](samples/azure-ad-b2c/authorization-code-flow.md).
+
+#### The user's organisation
+
+An email address listed under `testUsers` in the [waste-organisations stub](#waste-organisations)'s file gets a token
+with an `orgId` claim, its organisation's 6-digit reference number, and that user's `userId` as `sub` and `oid`. Case and
+a scenario tag make no difference. Any other address gets no `orgId`. The claim's name is provisional, as B2C doesn't
+send it yet.
 
 #### Settings
 
@@ -229,6 +236,57 @@ The stub keeps two pieces of state, in memory, as exceptions to the rule:
 
 That works with one replica, as the journey tests' Docker Compose stack runs it. With several, a replica that didn't
 take the form says a file was received, and that it is valid.
+
+### waste-organisations
+
+Base URL for a consumer: `http://<stub host>:8085/waste-organisations`.
+
+Gives the organisation the signed-in user acts for, until the real waste-organisations can be asked by reference
+number. **The route, the field names and the token's `orgId` claim are provisional**, and the stub is thrown away when
+Submit Data integrates with the real service. No credentials are checked.
+
+An organisation's `referenceNumbers` say which service each number applies to. Every one here has a single number, for
+`rpd` (Report Packaging Data), and the lookup is by that number.
+
+| Route | Status |
+| --- | --- |
+| `GET /organisations/{referenceNumber}` | Stubbed: the organisation, with the compliance schemes it operates or the one it has joined. `404` for any reference number not in the file |
+| Anything else under `/waste-organisations` | `501`, with the method and path logged |
+
+**To sign in through the [Azure AD B2C stub](#azure-ad-b2c)**, use one of these email addresses and any password. The ids,
+reference numbers and users are the ones epr-local-environment seeds, so they match its accounts database and mock B2C:
+
+| Reference number | Email address | Organisation |
+| --- | --- | --- |
+| `165282` | `test+directproducer@ee.com` | POP QUEST LTD, a direct producer, not in a scheme |
+| `110000` | `test.account1+dev9+1784615966009+09640-DONT_USE@example.com` | Northbridge Compliance Solutions Ltd, an operator with schemes in England and Scotland |
+| `110002` | `test.account1+dev9+1782714726947+48306-DONT_USE@example.com` | SILVERDALE FOODS LTD, a member of Northbridge's England scheme |
+
+Northbridge's Scotland scheme is made up, to have an operator with schemes in two nations. epr-local-environment doesn't
+have it.
+
+**For a real B2C tenant**, once it sends the reference number, these are test organisations in the Azure accounts
+databases. The ids, reference numbers and nations are theirs, and the names are made up. They have no `testUsers`, so
+the B2C stub can't sign in to them.
+
+| Azure environment | Direct producer | Scheme operator | Scheme member |
+| --- | --- | --- | --- |
+| DEV9 | `147521` | `149991` | `149992` |
+| TST1 | `346546` | `317348` | `317349` |
+
+To add one, edit
+[organisations.json](src/WasteSubmitStubs/Stubs/WasteOrganisations/organisations.json) and restart the stub. A mistake,
+such as a reference number used twice, stops the stub with a message saying what to fix. In Docker, mount your own copy
+over `/app/Stubs/WasteOrganisations/organisations.json`. Two things to check first:
+
+- **The reference number isn't another organisation's in DEV9, TST1 or epr-local-environment.** Each accounts database
+  gives out its own numbers, and every environment shares this file, so a clash would sign a user in to the wrong
+  organisation. The numbers above were checked on 23 December 2026. That's why the member isn't Northbridge's first,
+  `110001`, which is a different organisation in TST1.
+- **It has nothing private in it.** This repo is public: no passwords, no real person's email address, and a made-up name
+  for an organisation from an Azure environment.
+
+The response is in [samples/waste-organisations](samples/waste-organisations/organisation-by-reference-number.md).
 
 ## Admin routes
 
