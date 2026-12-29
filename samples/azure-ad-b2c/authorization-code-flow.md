@@ -71,14 +71,16 @@ The ID token's claims, all synthetic:
   "emails": ["tester@example.com"],
   "name": "tester",
   "tfp": "B2C_1A_EPR_SignUpSignIn",
-  "orgId": "<a test organisation's reference number, for its test users only>",
+  "orgIds": "<a test organisation's reference number, for its test users only>",
   "nonce": "<the nonce the app sent, if any>"
 }
 ```
 
 `emails`, `name` and `oid` depend on the policy's output claims; EPR's real policy may send others.
 
-`orgId` is provisional (SUB-497): B2C doesn't send an organisation's reference number yet, and its name isn't confirmed.
+`orgIds` is in `claims_supported` in the metadata of both real policies, `B2C_1A_EPR_SignUpSignIn` (AZDCUSPOC2) and
+`B2C_1A_EPR_CUI_SignUpSignIn` (DCIDM), read on 29 December 2026. It holds the 6-digit reference numbers of the user's
+organisations, separated by commas, as epr-packaging-frontend reads it. Not yet seen in a real token.
 
 ## Token: error
 

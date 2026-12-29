@@ -27,10 +27,10 @@ public static class Token
     public const string Route = "/{tenant}/{policy}/oauth2/v2.0/token";
 
     /// <summary>
-    /// The claim with the 6-digit reference number of the user's organisation. The name is provisional: B2C doesn't
-    /// send it yet.
+    /// The claim with the 6-digit reference numbers of the user's organisations, separated by commas. The name is the one
+    /// in the real policies' metadata (<c>claims_supported</c>). Every test user here has one organisation.
     /// </summary>
-    public const string OrganisationReferenceNumberClaim = "orgId";
+    public const string OrganisationReferenceNumbersClaim = "orgIds";
 
     private const int RefreshTokenLifetimeSeconds = 1209600; // 14 days, B2C's default.
 
@@ -207,7 +207,7 @@ public static class Token
 
         if (testUser is not null)
         {
-            claims[OrganisationReferenceNumberClaim] = testUser.OrganisationReferenceNumber;
+            claims[OrganisationReferenceNumbersClaim] = testUser.OrganisationReferenceNumber;
         }
 
         if (scenario.Name == "id-token-no-sub")

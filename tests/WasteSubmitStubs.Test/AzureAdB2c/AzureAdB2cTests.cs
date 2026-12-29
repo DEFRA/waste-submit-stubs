@@ -323,7 +323,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
     {
         var claims = Claims((await SignInForTokens(email)).GetProperty("id_token").GetString()!);
 
-        Assert.Equal(referenceNumber, claims.GetProperty("orgId").GetString());
+        Assert.Equal(referenceNumber, claims.GetProperty("orgIds").GetString());
         Assert.Equal(userId, claims.GetProperty("sub").GetString());
         Assert.Equal(userId, claims.GetProperty("oid").GetString());
     }
@@ -338,7 +338,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
     {
         var claims = Claims((await SignInForTokens(email)).GetProperty("id_token").GetString()!);
 
-        Assert.False(claims.TryGetProperty("orgId", out _));
+        Assert.False(claims.TryGetProperty("orgIds", out _));
         Assert.NotEqual("79d0deab-c22d-4c30-8082-508ff8dc1bd7", claims.GetProperty("sub").GetString());
         Assert.Equal(claims.GetProperty("sub").GetString(), claims.GetProperty("oid").GetString());
     }
@@ -359,7 +359,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
         }), Token);
 
         var claims = Claims((await Json(response)).GetProperty("access_token").GetString()!);
-        Assert.Equal("165282", claims.GetProperty("orgId").GetString());
+        Assert.Equal("165282", claims.GetProperty("orgIds").GetString());
         Assert.Equal("79d0deab-c22d-4c30-8082-508ff8dc1bd7", claims.GetProperty("sub").GetString());
     }
 
@@ -369,7 +369,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
         var claims = Claims((await SignInForTokens("test+directproducer+id-token-no-sub@ee.com")).GetProperty("id_token").GetString()!);
 
         Assert.False(claims.TryGetProperty("sub", out _));
-        Assert.Equal("165282", claims.GetProperty("orgId").GetString());
+        Assert.Equal("165282", claims.GetProperty("orgIds").GetString());
     }
 
     [Fact]
@@ -387,7 +387,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
             ["client_secret"] = Secret
         }), Token);
 
-        Assert.Equal("165282", Claims((await Json(response)).GetProperty("id_token").GetString()!).GetProperty("orgId").GetString());
+        Assert.Equal("165282", Claims((await Json(response)).GetProperty("id_token").GetString()!).GetProperty("orgIds").GetString());
     }
 
     [Fact]
@@ -403,7 +403,7 @@ public class AzureAdB2cTests(WebApplicationFactory<Program> factory) : IClassFix
             ["client_secret"] = Secret
         }), Token);
 
-        Assert.Equal("165282", Claims((await Json(response)).GetProperty("id_token").GetString()!).GetProperty("orgId").GetString());
+        Assert.Equal("165282", Claims((await Json(response)).GetProperty("id_token").GetString()!).GetProperty("orgIds").GetString());
     }
 
     // Errors from the token endpoint

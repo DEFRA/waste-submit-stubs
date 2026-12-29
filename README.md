@@ -147,9 +147,9 @@ HTTP status goes with a code, the stub's choice is inferred; see
 #### The user's organisation
 
 An email address listed under `testUsers` in the [waste-organisations stub](#waste-organisations)'s file gets a token
-with an `orgId` claim, its organisation's 6-digit reference number, and that user's `userId` as `sub` and `oid`. Case and
-a scenario tag make no difference. Any other address gets no `orgId`. The claim's name is provisional, as B2C doesn't
-send it yet.
+with an `orgIds` claim, its organisation's 6-digit reference number, and that user's `userId` as `sub` and `oid`. Case and
+a scenario tag make no difference. Any other address gets no `orgIds`. The real policies list the claim in
+their metadata, and it can hold several numbers, separated by commas; every test user here has one.
 
 #### Settings
 
@@ -242,7 +242,7 @@ take the form says a file was received, and that it is valid.
 Base URL for a consumer: `http://<stub host>:8085/waste-organisations`.
 
 Gives the organisation the signed-in user acts for, until the real waste-organisations can be asked by reference
-number. **The route, the field names and the token's `orgId` claim are provisional**, and the stub is thrown away when
+number. **The route and the field names are provisional**, and the stub is thrown away when
 Submit Data integrates with the real service. No credentials are checked.
 
 An organisation's `referenceNumbers` say which service each number applies to. Every one here has a single number, for
