@@ -253,33 +253,29 @@ An organisation's `referenceNumbers` say which service each number applies to. E
 | `GET /organisations/{referenceNumber}` | Stubbed: the organisation, with the compliance schemes it operates or the one it has joined. `404` for any reference number not in the file |
 | Anything else under `/waste-organisations` | `501`, with the method and path logged |
 
-**To sign in through the [Azure AD B2C stub](#azure-ad-b2c)**, use one of these email addresses and any password. The ids,
-reference numbers and users are the ones epr-local-environment seeds, so they match its accounts database and mock B2C:
+**To sign in through the [Azure AD B2C stub](#azure-ad-b2c)**, use one of these email addresses and any password.
 
-| Reference number | Email address | Organisation |
-| --- | --- | --- |
-| `165282` | `test+directproducer@ee.com` | POP QUEST LTD, a direct producer, not in a scheme |
-| `110000` | `test.account1+dev9+1784615966009+09640-DONT_USE@example.com` | Northbridge Compliance Solutions Ltd, an operator with schemes in England and Scotland |
-| `110002` | `test.account1+dev9+1782714726947+48306-DONT_USE@example.com` | SILVERDALE FOODS LTD, a member of Northbridge's England scheme |
-
-Northbridge's Scotland scheme is made up, to have an operator with schemes in two nations. epr-local-environment doesn't
-have it.
-
-**For the team's own testing**, use these the same way. They're DEV9 accounts, kept apart from `165282`, which the
-automated journey tests use, so the two don't change each other's submissions. epr-local-environment doesn't have them.
+- **POP QUEST LTD (`165282`) is for automated testing only.** The journey tests sign in as it and delete its packaging
+  submissions, so don't use it by hand: you could lose your work, or make the tests fail.
+- **Every other account is for team members to use.**
 
 | Reference number | Email address | Organisation | For |
 | --- | --- | --- | --- |
-| `179529` | `compliancescheme+dev9+09494@ee.com` | GREAT WOOD ESTATES LTD, an operator with a scheme in England | Anyone in the team |
-| `179580` | `directproducer+dev9+58976@ee.com` | HARCOURT EXECUTIVE TRAVEL LIMITED, a direct producer, not in a scheme | Anyone in the team |
-| `179581` | `directproducer+dev9+95427@ee.com` | MULLIGANS TCG LTD, a direct producer, not in a scheme | Anyone in the team |
-| `179582` | `directproducer+dev9+31907@ee.com` | CLOUDIIBEAUTY LIMITED, a direct producer, not in a scheme | Anyone in the team |
-| `179583` | `directproducer+dev9+48468@ee.com` | TOTAL CPD LIMITED, a direct producer, not in a scheme | Anyone in the team |
-| `179584` | `directproducer+dev9+24945@ee.com` | SACRED11 LIMITED, a direct producer, not in a scheme | Anyone in the team |
-| `179585` | `directproducer+dev9+77943@ee.com` | MYSIGNATURE LIMITED, a direct producer, not in a scheme | Anyone in the team |
-| `179586` | `directproducer+dev9+67279@ee.com` | AURELIA LOGISTICS LIMITED, a direct producer, not in a scheme | UCD, BA, Product and Delivery |
+| `165282` | `test+directproducer@ee.com` | **POP QUEST LTD**, a direct producer, not in a scheme | **Automated tests only** |
+| `110000` | `test.account1+dev9+1784615966009+09640-DONT_USE@example.com` | Northbridge Compliance Solutions Ltd, an operator with schemes in England and Scotland | Team members |
+| `110002` | `test.account1+dev9+1782714726947+48306-DONT_USE@example.com` | SILVERDALE FOODS LTD, a member of Northbridge's England scheme | Team members |
+| `179529` | `compliancescheme+dev9+09494@ee.com` | GREAT WOOD ESTATES LTD, an operator with a scheme in England | Team members |
+| `179580` | `directproducer+dev9+58976@ee.com` | HARCOURT EXECUTIVE TRAVEL LIMITED, a direct producer, not in a scheme | Team members |
+| `179581` | `directproducer+dev9+95427@ee.com` | MULLIGANS TCG LTD, a direct producer, not in a scheme | Team members |
+| `179582` | `directproducer+dev9+31907@ee.com` | CLOUDIIBEAUTY LIMITED, a direct producer, not in a scheme | Team members |
+| `179583` | `directproducer+dev9+48468@ee.com` | TOTAL CPD LIMITED, a direct producer, not in a scheme | Team members |
+| `179584` | `directproducer+dev9+24945@ee.com` | SACRED11 LIMITED, a direct producer, not in a scheme | Team members |
+| `179585` | `directproducer+dev9+77943@ee.com` | MYSIGNATURE LIMITED, a direct producer, not in a scheme | Team members |
+| `179586` | `directproducer+dev9+67279@ee.com` | AURELIA LOGISTICS LIMITED, a direct producer, not in a scheme | Team members: UCD, BA, Product and Delivery |
 
-GREAT WOOD ESTATES LTD's compliance scheme ID is made up, so it doesn't match DEV9's.
+The ids, reference numbers and users of `165282`, `110000` and `110002` are the ones epr-local-environment seeds, so they
+match its accounts database and mock B2C. Northbridge's Scotland scheme is made up, to have an operator with schemes in
+two nations: epr-local-environment doesn't have it. The others are DEV9 accounts, which epr-local-environment doesn't have.
 
 **For a real B2C tenant**, once it sends the reference number, these are test organisations in the Azure accounts
 databases. The ids, reference numbers and nations are theirs, and the names are made up. They have no `testUsers`, so
