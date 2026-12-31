@@ -265,6 +265,22 @@ reference numbers and users are the ones epr-local-environment seeds, so they ma
 Northbridge's Scotland scheme is made up, to have an operator with schemes in two nations. epr-local-environment doesn't
 have it.
 
+**For the team's own testing**, use these the same way. They're DEV9 accounts, kept apart from `165282`, which the
+automated journey tests use, so the two don't change each other's submissions. epr-local-environment doesn't have them.
+
+| Reference number | Email address | Organisation | For |
+| --- | --- | --- | --- |
+| `179529` | `compliancescheme+dev9+09494@ee.com` | GREAT WOOD ESTATES LTD, an operator with a scheme in England | Anyone in the team |
+| `179580` | `directproducer+dev9+58976@ee.com` | HARCOURT EXECUTIVE TRAVEL LIMITED, a direct producer, not in a scheme | Anyone in the team |
+| `179581` | `directproducer+dev9+95427@ee.com` | MULLIGANS TCG LTD, a direct producer, not in a scheme | Anyone in the team |
+| `179582` | `directproducer+dev9+31907@ee.com` | CLOUDIIBEAUTY LIMITED, a direct producer, not in a scheme | Anyone in the team |
+| `179583` | `directproducer+dev9+48468@ee.com` | TOTAL CPD LIMITED, a direct producer, not in a scheme | Anyone in the team |
+| `179584` | `directproducer+dev9+24945@ee.com` | SACRED11 LIMITED, a direct producer, not in a scheme | Anyone in the team |
+| `179585` | `directproducer+dev9+77943@ee.com` | MYSIGNATURE LIMITED, a direct producer, not in a scheme | Anyone in the team |
+| `179586` | `directproducer+dev9+67279@ee.com` | AURELIA LOGISTICS LIMITED, a direct producer, not in a scheme | UCD, BA, Product and Delivery |
+
+GREAT WOOD ESTATES LTD's compliance scheme ID is made up, so it doesn't match DEV9's.
+
 **For a real B2C tenant**, once it sends the reference number, these are test organisations in the Azure accounts
 databases. The ids, reference numbers and nations are theirs, and the names are made up. They have no `testUsers`, so
 the B2C stub can't sign in to them.
@@ -281,7 +297,8 @@ over `/app/Stubs/WasteOrganisations/organisations.json`. Two things to check fir
 
 - **The reference number isn't another organisation's in DEV9, TST1 or epr-local-environment.** Each accounts database
   gives out its own numbers, and every environment shares this file, so a clash would sign a user in to the wrong
-  organisation. The numbers above were checked on 23 December 2026. That's why the member isn't Northbridge's first,
+  organisation. The numbers above were checked on 23 December 2026, except the team's own (`179529` and `179580` to
+  `179586`), which are DEV9's and haven't been checked against TST1. That's why the member isn't Northbridge's first,
   `110001`, which is a different organisation in TST1.
 - **It has nothing private in it.** This repo is public: no passwords, no real person's email address, and a made-up name
   for an organisation from an Azure environment.

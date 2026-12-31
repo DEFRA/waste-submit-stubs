@@ -22,6 +22,13 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
     [InlineData("165282", "e2316c5e-d434-41da-8274-494dc0762d20")]
     [InlineData("147521", "b4f986e7-1bd1-4d3f-a6c5-fc5b3e3877ae")]
     [InlineData("346546", "e1d50b0b-d03c-488e-9ace-2181c974c6e2")]
+    [InlineData("179580", "e9347928-d1d7-4178-b361-a039c3f23de5")]
+    [InlineData("179581", "60b22c75-f44e-4df0-ba36-4f275619b88e")]
+    [InlineData("179582", "4186306c-c169-4221-8809-61b5e3182393")]
+    [InlineData("179583", "7dc0f89d-2779-4c77-bed0-eda8dff3a4e4")]
+    [InlineData("179584", "9bc13537-86f1-45e5-9954-1eb76efff2ca")]
+    [InlineData("179585", "30016103-8f81-4dc0-ab87-f796db0cdd74")]
+    [InlineData("179586", "15a5ba79-a4ac-458e-b909-b2a658dcf3cd")]
     public async Task DirectProducer_HasNoSchemesAndHasNotJoinedOne(string referenceNumber, string organisationId)
     {
         var organisation = await GetJson(Route + referenceNumber);
@@ -156,7 +163,8 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
 
     [Fact]
     public void TheFile_HasTheOrganisationsInTheReadme() =>
-        Assert.Equal(["165282", "110000", "110002", "147521", "149991", "149992", "346546", "317348", "317349"], ReferenceNumbersInTheFile());
+        Assert.Equal(["165282", "110000", "110002", "147521", "149991", "149992", "346546", "317348", "317349",
+            "179529", "179580", "179581", "179582", "179583", "179584", "179585", "179586"], ReferenceNumbersInTheFile());
 
     [Fact]
     public async Task Info_ReportsTheRouteAndHowManyOrganisations()
@@ -164,6 +172,6 @@ public class OrganisationByReferenceNumberTests(WebApplicationFactory<Program> f
         var stub = (await GetJson("/admin/info")).GetProperty("stubs").GetProperty("waste-organisations");
 
         Assert.Equal("/organisations/{referenceNumber}", stub.GetProperty("routes")[0].GetString());
-        Assert.Equal(9, stub.GetProperty("organisations").GetInt32());
+        Assert.Equal(17, stub.GetProperty("organisations").GetInt32());
     }
 }
